@@ -132,7 +132,8 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 
 ## known gotchas
 
-- with studio open but its mcp toggle off, `StudioMCP.exe` logs `ws_client … connection refused` and calls hang until the client times out.
+- **asking studio for its tools freezes vinegar.** with studio open, a client's `tools/list` through the bridge (studio was reachable at least once: one `list_roblox_studios` call answered in ~2.5 s) left studio, and the whole vinegar session with it, frozen; it needed a force quit. see "the freeze" below.
+- with studio open but its mcp server not listening (toggle off, studio still starting, or frozen), `StudioMCP.exe` logs `ws_client … connection refused`, then `timed out waiting for tools to become available` after ~10 s, and answers `tools/list` with `[]`. no studio / wine port shows in `ss -ltnp` then.
 - `pgrep -f RobloxStudioBeta` matches your own shell. studio detection only looks at argv[0].
 - killing `flatpak run` leaves the sandbox shutting down for a second or two; wait before checking for leftovers.
 - a textual widget with `height: auto` measures once: reactives that change its line count need `layout=True`.
@@ -148,8 +149,27 @@ verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio ver
 - the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json
 - client hangup and sigterm both stop the bridge with nothing left behind
 
+## the freeze (open, 2026-12-13)
+
+what happened, in order:
+1. claude code (user scope, `uv run --project …`) and claude desktop were both registered. two studio instances were open.
+2. `list_roblox_studios` answered once (~2.5 s). later calls hung; up to 5 `StudioMCP.exe` bridges were running at once (2 claude desktop, 1 claude code, 2 orphans left by the old cleanup bug, now fixed).
+3. trying to get the tools froze studio / vinegar; force quit needed.
+4. after restarting studio: the bridge gets `connection refused`, studio opens no port, `tools/list` is `[]`. the mcp toggle was not checked.
+
+not known yet:
+- whether the freeze comes from several bridges talking to studio at once, from two studios, or from a single `tools/list` under wine.
+- which port studio's mcp websocket uses (`ss -ltnp` while it works would show it).
+
+next test, one variable at a time, nothing else connected (quit claude desktop, `bridges --kill`, one studio, a place open, toggle on):
+1. `ss -ltnp` shows a studio / wine port.
+2. one manual `serve` probe: `initialize` + `tools/list`, with a timeout. if studio freezes, the single-bridge case is enough to freeze it.
+3. only then a real client.
+
+## open items
+
 open, in order:
-1. **real test with studio open** (toggle on): `tools/list` returns studio's tools through `serve`, and one `tools/call` shows up in stats. never run yet.
+1. **the freeze** above. no working `tools/list` with studio open yet, and no `tools/call` in stats.
 2. clear the three test sessions (`proxytest`, `killtest` ×2) from `~/.local/state/maukavinegarmcp/stats.db`; ask first.
 3. user to decide: `uv tool install .` before registering (the repo is on an external drive, `/run/media/moke/Megatown`, so a `uv run --project` registration breaks when it isn't mounted).
 4. user to pick the claude code scope (user or local), then `connect claude-code`, check `claude mcp list`, and test `disconnect` / uninstall's `claude mcp remove` path (untested so far).
