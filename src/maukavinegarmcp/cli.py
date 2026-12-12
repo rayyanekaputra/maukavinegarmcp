@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -266,16 +268,77 @@ def cmd_locate(args) -> int:
     return 0
 
 
+def _uv_tool_installed() -> bool:
+    uv = shutil.which("uv")
+    if not uv:
+        return False
+    r = subprocess.run([uv, "tool", "list"], capture_output=True, text=True)
+    return any(line.split()[:1] == ["maukavinegarmcp"] for line in r.stdout.splitlines())
+
+
+def cmd_uninstall(args) -> int:
+    """Undo everything maukavinegarmcp set up. Never touches Vinegar, Studio or the wine prefix."""
+    with out.status("Checking what's installed…"):
+        registered = [c for c, inst, reg in clients.detect() if inst and reg]
+        tool = _uv_tool_installed()
+    dirs = [d for d in (config.CONFIG_DIR, config.STATE_DIR) if d.exists()]
+    if args.keep_stats:
+        dirs = [d for d in dirs if d != config.STATE_DIR]
+
+    t = Table(title="maukavinegarmcp uninstall will remove", title_justify="left", show_header=False)
+    t.add_column()
+    t.add_column(overflow="fold")
+    for c in registered:
+        t.add_row(f"{clients.SERVER_NAME} from", c.name)
+    for d in dirs:
+        t.add_row("folder", f"{d}" + ("  [dim](stats)[/]" if d == config.STATE_DIR else "  [dim](settings)[/]"))
+    if tool:
+        t.add_row("uv tool", "maukavinegarmcp (and its ~/.local/bin link)")
+    if not t.row_count:
+        out.print("Nothing to uninstall.")
+        return 0
+    out.print(t)
+    out.print("[dim]Kept: Vinegar, Sober, Studio, the wine prefix, config backups (*.bak), and this source folder.[/]")
+    if args.dry_run:
+        return 0
+    if not args.yes and not Confirm.ask("Uninstall?", default=False):
+        out.print("Nothing changed.")
+        return 1
+
+    failed = 0
+    for c in registered:
+        try:
+            out.print(f"{OK} {c.name}: {clients.plan_unregister(c).apply()}")
+        except (ValueError, RuntimeError) as e:
+            failed += 1
+            out.print(f"{BAD} {c.name}: {e}")
+    for d in dirs:
+        shutil.rmtree(d)
+        out.print(f"{OK} removed {d}")
+    if tool:
+        # Last: the running process keeps working after its files are gone.
+        r = subprocess.run(["uv", "tool", "uninstall", "maukavinegarmcp"], capture_output=True, text=True)
+        if r.returncode == 0:
+            out.print(f"{OK} uv tool uninstalled")
+        else:
+            failed += 1
+            out.print(f"{BAD} uv tool uninstall: {(r.stderr or r.stdout).strip()}")
+    out.print("Done." if not failed else f"[yellow]Done, with {failed} problem(s) above.[/]")
+    return 1 if failed else 0
+
+
 def menu() -> int:
     out.print(Panel.fit(f"[bold]maukavinegarmcp[/] {__version__}  ·  [dim]mauka = \"I want\" (Makassar)[/]\n"
                         "Roblox Studio MCP for Linux, through Vinegar", border_style="magenta"))
     cmd_status()
     if not sys.stdin.isatty():
         return 0
-    out.print("\n  1. MCP clients   2. Connect a client   3. Stats   q. Quit")
-    choice = Prompt.ask("Choose", choices=["1", "2", "3", "q"], default="q")
-    ns = argparse.Namespace(client=None, method=None, scope=None, yes=False, since=None, json=False)
+    out.print("\n  1. MCP clients   2. Connect a client   3. Stats   4. Uninstall   q. Quit")
+    choice = Prompt.ask("Choose", choices=["1", "2", "3", "4", "q"], default="q")
+    ns = argparse.Namespace(client=None, method=None, scope=None, yes=False, since=None, json=False,
+                            keep_stats=False, dry_run=False)
     return {"1": lambda: (cmd_clients(), 0)[1], "2": lambda: cmd_connect(ns), "3": lambda: cmd_stats(ns),
+            "4": lambda: cmd_uninstall(ns),
             "q": lambda: 0}[choice]()
 
 
@@ -305,6 +368,11 @@ def main(argv: list[str] | None = None) -> int:
     loc.add_argument("path", nargs="?")
     loc.add_argument("--reset", action="store_true", help="forget custom paths and choices")
 
+    u = sub.add_parser("uninstall", help="remove registrations, settings, stats and the uv tool")
+    u.add_argument("--keep-stats", action="store_true", help="keep ~/.local/state/maukavinegarmcp")
+    u.add_argument("--dry-run", action="store_true", help="only show what would be removed")
+    u.add_argument("-y", "--yes", action="store_true", help="don't ask")
+
     args = p.parse_args(argv)
     try:
         if args.cmd is None:
@@ -315,7 +383,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "clients":
             cmd_clients()
             return 0
-        return {"connect": cmd_connect, "serve": cmd_serve, "stats": cmd_stats, "locate": cmd_locate}[args.cmd](args)
+        return {"connect": cmd_connect, "serve": cmd_serve, "stats": cmd_stats, "locate": cmd_locate,
+                "uninstall": cmd_uninstall}[args.cmd](args)
     except KeyboardInterrupt:
         err.print("\ninterrupted")
         return 130

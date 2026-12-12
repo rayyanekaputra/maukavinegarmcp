@@ -146,6 +146,12 @@ class Plan:
     def apply(self) -> str:
         if self.shell:
             r = subprocess.run(self.shell, capture_output=True, text=True)
+            if r.returncode != 0 and self.shell[:3] == ["claude", "mcp", "remove"]:
+                # Registered in more than one scope: remove from each.
+                done = [s for s in ("local", "project", "user")
+                        if subprocess.run([*self.shell, "--scope", s], capture_output=True).returncode == 0]
+                if done:
+                    return f"removed from scope(s): {', '.join(done)}"
             if r.returncode != 0:
                 raise RuntimeError((r.stderr or r.stdout).strip())
             return (r.stdout or "done").strip()
@@ -178,6 +184,39 @@ def plan_register(client: Client, cmd: list[str], scope: str = "user") -> Plan:
         raise ValueError(f"{client.config} isn't plain JSON (comments?), so it won't be edited automatically")
     section = {"mcpServers": "mcpServers", "vscode": "servers", "zed": "context_servers"}[client.fmt]
     data.setdefault(section, {})[SERVER_NAME] = entry_for(client, cmd)
+    return Plan(client, client.config, old, json.dumps(data, indent=2) + "\n")
+
+
+def _remove_codex_block(text: str) -> str:
+    """Drop the [mcp_servers.roblox-studio] table (and its sub-tables) from codex TOML."""
+    heads = {f"[mcp_servers.{SERVER_NAME}]", f'[mcp_servers."{SERVER_NAME}"]'}
+    subs = (f"[mcp_servers.{SERVER_NAME}.", f'[mcp_servers."{SERVER_NAME}".')
+    out, skipping = [], False
+    for line in text.splitlines(True):
+        s = line.strip()
+        if s.startswith("["):
+            skipping = s in heads or s.startswith(subs)
+        if not skipping:
+            out.append(line)
+    return "".join(out).rstrip("\n") + "\n" if out else ""
+
+
+def plan_unregister(client: Client) -> Plan:
+    """Undo plan_register. Raise ValueError when it can't be done safely."""
+    if client.fmt == "claude-cli":
+        # Without --scope, claude picks the one scope it's in; we retry per scope on ambiguity.
+        return Plan(client, None, "", "", shell=["claude", "mcp", "remove", SERVER_NAME])
+
+    assert client.config
+    old = client.config.read_text() if client.config.exists() else ""
+    if client.fmt == "codex-toml":
+        return Plan(client, client.config, old, _remove_codex_block(old))
+
+    data = _load_json(old)
+    if data is None:
+        raise ValueError(f"{client.config} isn't plain JSON (comments?); remove '{SERVER_NAME}' by hand")
+    section = {"mcpServers": "mcpServers", "vscode": "servers", "zed": "context_servers"}[client.fmt]
+    (data.get(section) or {}).pop(SERVER_NAME, None)
     return Plan(client, client.config, old, json.dumps(data, indent=2) + "\n")
 
 

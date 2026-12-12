@@ -40,6 +40,7 @@ uv run maukavinegarmcp connect    # register with a client (pick one, choose met
 uv run maukavinegarmcp stats      # sessions, time used, tool calls, errors
 uv run maukavinegarmcp stats --since 7d --json
 uv run maukavinegarmcp locate vinegar ~/somewhere/vinegar   # custom install
+uv run maukavinegarmcp uninstall  # remove registrations, settings, stats, uv tool
 ```
 
 Or install once and drop the `uv run`:
