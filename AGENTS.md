@@ -133,6 +133,20 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 - `local` and `project` claude scopes apply to the folder the tui was started in.
 - zed's `settings.json` is jsonc: never rewrite it, show a snippet.
 
+## status (2026-12-13)
+
+done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (19 passing).
+
+verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
+- the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json
+- client hangup and sigterm both stop the bridge with nothing left behind
+
+open, in order:
+1. **real test with studio open** (toggle on): `tools/list` returns studio's tools through `serve`, and one `tools/call` shows up in stats. never run yet.
+2. clear the three test sessions (`proxytest`, `killtest` ×2) from `~/.local/state/maukavinegarmcp/stats.db`; ask first.
+3. user to decide: `uv tool install .` before registering (the repo is on an external drive, `/run/media/moke/Megatown`, so a `uv run --project` registration breaks when it isn't mounted).
+4. user to pick the claude code scope (user or local), then `connect claude-code`, check `claude mcp list`, and test `disconnect` / uninstall's `claude mcp remove` path (untested so far).
+
 ## backlog
 
 - detect whether the mcp toggle is on (needs studio's websocket port)
