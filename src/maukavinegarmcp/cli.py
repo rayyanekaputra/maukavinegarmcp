@@ -8,10 +8,11 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import sys
 from pathlib import Path
 
-from . import __version__, clients, config, health, stats, uninstall
+from . import __version__, bridges, clients, config, health, stats, uninstall
 
 MARK = {True: "✓", False: "✗", None: "●"}
 
@@ -117,7 +118,12 @@ def cmd_serve(args) -> int:
         for p in (r.env.problems if r.env else []):
             log(p)
         return 1
-    return Proxy(r.env, args.args or ["--stdio"]).run()
+    rc = Proxy(r.env, args.args or ["--stdio"]).run()
+    # the stdin pump thread may still be blocked in readline: a normal exit
+    # then dies with "could not acquire lock for stdin". leave right away.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(rc)
 
 
 def cmd_stats(args) -> int:
@@ -176,6 +182,27 @@ def cmd_uninstall(args) -> int:
     return 0 if all(ok for ok, _ in results) else 1
 
 
+def cmd_bridges(args) -> int:
+    found = bridges.find()
+    if not found:
+        print("no StudioMCP.exe bridges running.")
+        return 0
+    for b in found:
+        state = "orphan" if b.orphan else f"in use (serve {b.owner})"
+        print(f"  {b.pid:>7}  {dur(b.age):>8}  {state:<20} {b.cmd[:70]}")
+    orphans = [b for b in found if b.orphan]
+    if not args.kill:
+        if orphans:
+            print(f"{len(orphans)} orphan(s). stop them with `maukavinegarmcp bridges --kill`.")
+        return 0
+    if not orphans:
+        print("no orphans to stop. bridges in use are left alone.")
+        return 0
+    stopped, left = bridges.stop_orphans()
+    print(f"✓ stopped {len(stopped)} orphan(s)" if not left else f"✗ still running: {left}")
+    return 1 if left else 0
+
+
 def run_cli(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="maukavinegarmcp",
                                 description="mean `i want` in makassar-bahasa dialect. run with no arguments for the tui.")
@@ -199,6 +226,9 @@ def run_cli(argv: list[str]) -> int:
     s = sub.add_parser("serve", help="the mcp stdio proxy (clients run this)")
     s.add_argument("args", nargs=argparse.REMAINDER, help="passed to StudioMCP.exe (default: --stdio)")
 
+    b = sub.add_parser("bridges", help="list StudioMCP.exe bridges; --kill stops orphans")
+    b.add_argument("--kill", action="store_true", help="stop bridges no serve owns anymore")
+
     st = sub.add_parser("stats", help="usage stats")
     st.add_argument("--since", help="e.g. 30m, 12h, 7d")
     st.add_argument("--json", action="store_true")
@@ -216,7 +246,7 @@ def run_cli(argv: list[str]) -> int:
     args = p.parse_args(argv)
     try:
         return {"status": cmd_status, "clients": cmd_clients, "connect": cmd_connect, "disconnect": cmd_disconnect,
-                "serve": cmd_serve, "stats": cmd_stats, "locate": cmd_locate,
+                "serve": cmd_serve, "bridges": cmd_bridges, "stats": cmd_stats, "locate": cmd_locate,
                 "uninstall": cmd_uninstall}[args.cmd](args)
     except KeyboardInterrupt:
         print("\ninterrupted", file=sys.stderr)

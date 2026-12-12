@@ -25,6 +25,8 @@ client ──stdio──▶ maukavinegarmcp serve ──stdio──▶ StudioMCP
 - flatpak: `flatpak run --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <exe> --stdio`. the data dir is mounted at the same path inside the sandbox.
 - `serve` passes bytes through untouched and only peeks at each json-rpc line for stats.
 - stopping a client (stdin eof) or the proxy (sigterm/sigint/sighup) stops **only the bridge**. studio keeps running.
+- `flatpak run --die-with-parent` takes the sandbox down even when `serve` is `kill -9`ed. on a normal stop `serve` kills the whole process tree (bwrap + wine), not just `flatpak run`: stopping only that left `StudioMCP.exe` running with studio open.
+- `serve` leaves with `os._exit`: the stdin pump thread is still blocked in readline.
 - without studio open: `initialize` works, `tools/list` is empty after ~15 s.
 
 ## rules
@@ -50,6 +52,7 @@ uv run maukavinegarmcp status|clients|stats               # plain cli
 uv run maukavinegarmcp connect <client> [--method write|print] [--scope user|local|project]
 uv run maukavinegarmcp disconnect <client>
 uv run maukavinegarmcp serve                              # what clients run
+uv run maukavinegarmcp bridges [--kill]                   # list StudioMCP.exe bridges, stop orphans
 uv run maukavinegarmcp locate vinegar <dir>               # custom install
 uv run maukavinegarmcp uninstall [--dry-run] [--keep-stats]
 uv run python -m unittest discover -s . -p 'test_*.py'    # tests
@@ -108,6 +111,7 @@ src/maukavinegarmcp/
   detect.py     vinegar / sober installs, studio env, launch command, studio running
   health.py     health checks for the box and `status`
   clients.py    mcp client detection, config writers (json, vscode, zed, codex toml, claude cli)
+  bridges.py    find / stop StudioMCP.exe bridges (owned vs orphan) via /proc
   proxy.py      stdio proxy around StudioMCP.exe, stats recording
   stats.py      sqlite at ~/.local/state/maukavinegarmcp/stats.db
   config.py     ~/.config/maukavinegarmcp/config.toml (custom paths, chosen install)
@@ -128,6 +132,7 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 
 ## known gotchas
 
+- with studio open but its mcp toggle off, `StudioMCP.exe` logs `ws_client … connection refused` and calls hang until the client times out.
 - `pgrep -f RobloxStudioBeta` matches your own shell. studio detection only looks at argv[0].
 - killing `flatpak run` leaves the sandbox shutting down for a second or two; wait before checking for leftovers.
 - a textual widget with `height: auto` measures once: reactives that change its line count need `layout=True`.
@@ -137,7 +142,7 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 
 ## status (2026-12-13)
 
-done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (19 passing).
+done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (22 passing), bridge cleanup (`bridges`, tree stop, die-with-parent).
 
 verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
 - the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json

@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-from . import stats
+from . import bridges, stats
 from .detect import StudioEnv
 
 
@@ -125,15 +125,24 @@ class Proxy:
     # ------------------------------------------------------------ lifecycle
 
     def _stop_child(self) -> None:
+        """stop the bridge and everything under it.
+
+        stopping only `flatpak run` is not enough: bwrap and wine inside
+        the sandbox keep StudioMCP.exe alive. so we collect the whole
+        process tree first, then sigterm it all, then sigkill what's left.
+        """
         c = self.child
-        if not c or c.poll() is not None:
+        if not c:
             return
-        c.terminate()
+        tree = [c.pid, *bridges.descendants(c.pid)] if c.poll() is None else []
+        if tree:
+            left = bridges.stop(tree, timeout=5)
+            if left:
+                log(f"could not stop: {left}")
         try:
-            c.wait(timeout=5)
+            c.wait(timeout=1)
         except subprocess.TimeoutExpired:
-            c.kill()
-            c.wait()
+            pass
 
     def _on_signal(self, signum, _frame) -> None:
         self.exit_reason = f"signal {signal.Signals(signum).name}"
@@ -175,6 +184,7 @@ class Proxy:
             if self.exit_reason == "client disconnected":
                 self.exit_reason = f"bridge exited ({self.child.returncode})"
 
+        self._stop_child()
         t_out.join(timeout=2)
         # A stop we asked for (signal / client hangup) is a clean exit.
         rc = self.child.returncode or 0

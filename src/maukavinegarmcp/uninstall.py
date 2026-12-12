@@ -7,7 +7,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import clients, config
+from . import bridges, clients, config
 
 KEPT = "kept: vinegar, sober, studio, the wine prefix, config backups (*.bak) and the source folder."
 
@@ -64,6 +64,9 @@ def run(p: Plan) -> list[tuple[bool, str]]:
             done.append((True, f"{c.name.lower()}: {clients.plan_unregister(c).apply()}"))
         except (ValueError, RuntimeError) as e:
             done.append((False, f"{c.name.lower()}: {e}"))
+    stopped, left = bridges.stop_orphans()
+    if stopped:
+        done.append((not left, f"stopped {len(stopped)} orphaned bridge(s)" + (f", still running: {left}" if left else "")))
     for d in p.dirs:
         shutil.rmtree(d, ignore_errors=True)
         done.append((True, f"removed {tilde(d)}"))

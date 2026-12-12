@@ -61,6 +61,8 @@ class StudioEnv:
         if self.install.is_flatpak:
             return [
                 "flatpak", "run",
+                # the sandbox dies with serve, even on kill -9
+                "--die-with-parent",
                 f"--command={self.wine}",
                 f"--env=WINEPREFIX={self.prefix}",
                 "--env=WINEDEBUG=-all",
