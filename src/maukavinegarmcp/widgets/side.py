@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from importlib.resources import files
 
 from rich.text import Text
@@ -9,6 +10,8 @@ from textual.widgets import Static
 
 BLANK = "⠀"  # braille blank: pads the art without collapsing like a space
 ART_W = 15
+TAGLINE = "roblox studio mcp in linux just got easier."
+WRAP = 20  # the tagline wraps under the art, like the credits
 
 
 def load_art() -> list[str]:
@@ -27,7 +30,8 @@ class Side(Static):
         for line in load_art():
             t.append(line + "\n")
         t.append("\n")
-        t.append("do it here easily.\n", style="dim")
+        for line in textwrap.wrap(TAGLINE, WRAP):
+            t.append(line + "\n", style="dim")
         t.append("\n")
         t.append("created by\nrayyanekaputra\nand opus 5.5", style="dim")
         self.update(t)

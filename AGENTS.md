@@ -65,7 +65,7 @@ same as logski and sembunyika:
 - status colors: green ok / registered, red missing / errors, amber warnings, dim unknown or info.
 - footers only list keys that work right now (`d disconnect` only on a registered client, `? help` only while studio is closed, `l locate` only without vinegar).
 - layout: a box filling the terminal, title bar with name, description and studio state, art on the left (`assets/art.txt`, plain, no accent color), credits under it, key hints in the bottom border. small terminals (under 80×22) hide the art.
-- description: "mean `i want` in makassar-bahasa dialect." credits: "created by rayyanekaputra and opus 5.5".
+- description: "mean `i want` in makassar-bahasa dialect." tagline under the art (wrapped at 20): "roblox studio mcp in linux just got easier." credits: "created by rayyanekaputra and opus 5.5".
 
 ## screens
 
@@ -86,7 +86,9 @@ same as logski and sembunyika:
 │                ▸ claude code       ○ not registered                                │
 │                  zed               ! config has comments                           │
 │                  codex cli         ─ not installed                                 │
-│ do it here easily.                                                                 │
+│ roblox studio mcp in                                                               │
+│ linux just got                                                                     │
+│ easier.                                                                            │
 │ created by rayyanekaputra and opus 5.5                                             │
 ╰─ ↑↓ move  enter connect  tab sessions  r refresh  u uninstall  ? help  q quit ─────╯
 ```
