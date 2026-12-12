@@ -138,6 +138,16 @@ def stop(pids: list[int], timeout: float = 5.0) -> list[int]:
     return [p for p in pids if alive(p)]
 
 
+def stop_all(timeout: float = 5.0) -> tuple[list[Bridge], list[int]]:
+    """stop every bridge. an owned one is stopped through its serve too, so
+    the client sees the server go away instead of a dead pipe."""
+    procs = snapshot()
+    found = find(procs)
+    roots = {b.owner or b.pid for b in found}
+    pids = sorted({p for r in roots for p in [r, *descendants(r, procs)]})
+    return found, stop(pids, timeout) if pids else []
+
+
 def stop_orphans(timeout: float = 5.0) -> tuple[list[Bridge], list[int]]:
     """stop every orphaned bridge (and anything under it). returns (stopped, still alive)."""
     procs = snapshot()

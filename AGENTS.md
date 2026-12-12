@@ -52,7 +52,7 @@ uv run maukavinegarmcp status|clients|stats               # plain cli
 uv run maukavinegarmcp connect <client> [--method write|print] [--scope user|local|project]
 uv run maukavinegarmcp disconnect <client>
 uv run maukavinegarmcp serve                              # what clients run
-uv run maukavinegarmcp bridges [--kill]                   # list StudioMCP.exe bridges, stop orphans
+uv run maukavinegarmcp bridges [--kill]                   # list StudioMCP.exe bridges; --kill stops them all
 uv run maukavinegarmcp locate vinegar <dir>               # custom install
 uv run maukavinegarmcp uninstall [--dry-run] [--keep-stats]
 uv run python -m unittest discover -s . -p 'test_*.py'    # tests

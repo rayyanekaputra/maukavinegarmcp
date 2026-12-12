@@ -43,12 +43,13 @@ sys.path.insert(0, {str(ROOT / 'src')!r})
 from maukavinegarmcp.proxy import Proxy
 class Env:
     exe = 'fake.exe'; studio_version = 'version-test'
-    def launch_cmd(self, args): return [sys.executable, {str(ROOT / 'tests' / 'fake_stubborn.py')!r}, {tag!r}]
+    def launch_cmd(self, args): return [sys.executable, {str(ROOT / 'tests' / 'fake_stubborn.py')!r}, __import__('os').environ['FAKE_TAG']]
     def launch_env(self):
         import os; return dict(os.environ)
 sys.exit(Proxy(Env(), []).run())
 """
         return subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE,
+                                env={**os.environ, "FAKE_TAG": tag},
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def wait_for(self, tag, n):
@@ -77,6 +78,22 @@ sys.exit(Proxy(Env(), []).run())
         p = self.run_proxy(tag)
         self.wait_for(tag, 2)
         p.terminate()
+        p.wait(timeout=20)
+        p.stdin.close()
+        self.assert_gone(tag)
+
+    def test_in_use_bridge_is_owned_and_stops_through_serve(self):
+        # the tag carries the StudioMCP.exe mark so find() sees our fake bridge
+        tag = f"StudioMCP.exe-{uuid.uuid4().hex}"
+        p = self.run_proxy(tag)
+        self.wait_for(tag, 2)
+        procs = bridges.snapshot()
+        mine = [b for b in bridges.find(procs) if tag in b.cmd]
+        self.assertEqual(len(mine), 2)
+        # the test wrapper isn't named `maukavinegarmcp serve`, so check the tree
+        self.assertTrue({b.pid for b in mine} <= set(bridges.descendants(p.pid, procs)))
+        # what stop_all does for an owned bridge: stop its serve and the tree
+        bridges.stop([p.pid, *bridges.descendants(p.pid, procs)], timeout=5)
         p.wait(timeout=20)
         p.stdin.close()
         self.assert_gone(tag)

@@ -190,16 +190,12 @@ def cmd_bridges(args) -> int:
     for b in found:
         state = "orphan" if b.orphan else f"in use (serve {b.owner})"
         print(f"  {b.pid:>7}  {dur(b.age):>8}  {state:<20} {b.cmd[:70]}")
-    orphans = [b for b in found if b.orphan]
     if not args.kill:
-        if orphans:
-            print(f"{len(orphans)} orphan(s). stop them with `maukavinegarmcp bridges --kill`.")
+        print("stop them all with `maukavinegarmcp bridges --kill` (studio keeps running).")
         return 0
-    if not orphans:
-        print("no orphans to stop. bridges in use are left alone.")
-        return 0
-    stopped, left = bridges.stop_orphans()
-    print(f"✓ stopped {len(stopped)} orphan(s)" if not left else f"✗ still running: {left}")
+    stopped, left = bridges.stop_all()
+    print(f"✓ stopped {len(stopped)} bridge process(es). studio keeps running." if not left
+          else f"✗ still running: {left}")
     return 1 if left else 0
 
 
@@ -226,8 +222,8 @@ def run_cli(argv: list[str]) -> int:
     s = sub.add_parser("serve", help="the mcp stdio proxy (clients run this)")
     s.add_argument("args", nargs=argparse.REMAINDER, help="passed to StudioMCP.exe (default: --stdio)")
 
-    b = sub.add_parser("bridges", help="list StudioMCP.exe bridges; --kill stops orphans")
-    b.add_argument("--kill", action="store_true", help="stop bridges no serve owns anymore")
+    b = sub.add_parser("bridges", help="list StudioMCP.exe bridges; --kill stops them all")
+    b.add_argument("--kill", action="store_true", help="stop every bridge (clients using one lose roblox-studio until they reconnect)")
 
     st = sub.add_parser("stats", help="usage stats")
     st.add_argument("--since", help="e.g. 30m, 12h, 7d")
