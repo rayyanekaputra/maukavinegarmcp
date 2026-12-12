@@ -1,11 +1,11 @@
-"""stdio proxy: MCP client <-> StudioMCP.exe (under Vinegar's wine).
+"""stdio proxy: mcp client <-> StudioMCP.exe (under vinegar's wine).
 
-Bytes pass through untouched. We only peek at each newline-delimited
-JSON-RPC message to record stats. Our own output goes to stderr only;
-stdout belongs to the MCP stream.
+bytes pass through untouched. we only peek at each newline-delimited
+json-rpc message to record stats. our own output goes to stderr only;
+stdout belongs to the mcp stream.
 
-Stopping the proxy stops the StudioMCP.exe bridge only. The MCP server
-itself lives inside Roblox Studio and keeps running.
+stopping the proxy stops the StudioMCP.exe bridge only. the mcp server
+itself lives inside roblox studio and keeps running.
 """
 
 from __future__ import annotations

@@ -1,7 +1,9 @@
+.venv/
 __pycache__/
 *.pyc
-.venv/
+*.build/
+*.dist/
+*.onefile-build/
 dist/
 build/
-*.egg-info/
-.pytest_cache/
+*.bak

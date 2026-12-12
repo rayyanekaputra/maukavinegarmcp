@@ -1,6 +1,6 @@
-"""Detect Vinegar / Sober installs and the Roblox Studio MCP bridge.
+"""detect vinegar / sober installs and the roblox studio mcp bridge.
 
-Everything here is read-only: we look at the Vinegar data dir and prefix,
+everything here is read-only: we look at the vinegar data dir and prefix,
 never write to them.
 """
 
@@ -190,7 +190,7 @@ def studio_env(inst: Install) -> StudioEnv:
     env = StudioEnv(inst)
     data = inst.data_dir
     if not data or not data.is_dir():
-        env.problems.append(f"Vinegar data dir not found: {data}")
+        env.problems.append(f"vinegar data dir not found: {data}")
         return env
 
     wine = data / "kombucha/bin/wine"
@@ -200,31 +200,39 @@ def studio_env(inst: Install) -> StudioEnv:
     if wine.exists():
         env.wine = wine
     else:
-        env.problems.append("Vinegar's wine build (kombucha) not found. Launch Studio once through Vinegar.")
+        env.problems.append("vinegar's wine build (kombucha) not found. launch studio once through vinegar.")
 
     prefix = data / "prefixes/studio"
     if prefix.is_dir():
         env.prefix = prefix
     else:
-        env.problems.append(f"Studio wine prefix not found: {prefix}")
+        env.problems.append(f"studio wine prefix not found: {prefix}")
 
     exe = _newest(str(data / "versions/version-*/StudioMCP.exe"))
     if exe:
         env.exe = exe
         env.studio_version = exe.parent.name
     else:
-        env.problems.append("StudioMCP.exe not found. Install or update Studio through Vinegar.")
+        env.problems.append("StudioMCP.exe not found. install or update studio through vinegar.")
     return env
+
+
+def is_studio_cmdline(raw: bytes) -> bool:
+    """true when argv[0] is RobloxStudioBeta.exe (windows or unix path).
+
+    only argv[0] counts, so a shell that merely mentions the name doesn't match.
+    """
+    argv0 = raw.split(b"\0", 1)[0].decode(errors="replace")
+    return argv0.replace("\\", "/").rsplit("/", 1)[-1].lower() == "robloxstudiobeta.exe"
 
 
 def studio_running() -> bool:
     for cmdline in glob.glob("/proc/[0-9]*/cmdline"):
         try:
-            data = Path(cmdline).read_bytes()
+            if is_studio_cmdline(Path(cmdline).read_bytes()):
+                return True
         except OSError:
             continue
-        if b"RobloxStudioBeta.exe" in data:
-            return True
     return False
 
 

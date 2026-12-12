@@ -1,0 +1,141 @@
+# maukavinegarmcp
+
+**mauka**: makassar-bahasa dialect for "i want". part of the mauka installer series. i want roblox studio's mcp on linux.
+
+> this project is **python + textual**, same as `../logski` and `../sembunyika`. the tui should look and feel like them.
+
+## what it is
+
+roblox studio has a built-in mcp server. on windows, studio wires clients to it through `%LOCALAPPDATA%\Roblox\mcp.bat`. on linux, studio runs through [vinegar](https://vinegarhq.org) (wine), so nothing is wired up. maukavinegarmcp:
+
+1. **detects** vinegar and sober: flatpak (user/system), native package (pacman, dpkg, rpm), appimage, or a custom path the user points at
+2. shows the **status**: studio version, vinegar's wine build (kombucha), the prefix, `StudioMCP.exe`, studio running
+3. **detects mcp clients**: claude code, claude desktop, codex, gemini cli, antigravity, cursor, windsurf, vs code, cline, zed
+4. **connects** one: write its config (diff first, backup always) or show a snippet to paste
+5. runs the **bridge** while a client uses it (`serve`): a stdio proxy around `StudioMCP.exe`
+6. shows **stats**: sessions, time used, tool calls, errors, live sessions
+
+## how the bridge works
+
+```
+client ──stdio──▶ maukavinegarmcp serve ──stdio──▶ StudioMCP.exe (vinegar's wine) ──websocket──▶ studio
+```
+
+- studio is the server. `StudioMCP.exe` (shipped in every studio version folder) is only a bridge, and it reaches studio over a **localhost websocket** (verified: `ws_client … connection refused (os error 10061)` when studio is closed). so a separate `flatpak run` sandbox works; no `flatpak enter` needed.
+- flatpak: `flatpak run --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <exe> --stdio`. the data dir is mounted at the same path inside the sandbox.
+- `serve` passes bytes through untouched and only peeks at each json-rpc line for stats.
+- stopping a client (stdin eof) or the proxy (sigterm/sigint/sighup) stops **only the bridge**. studio keeps running.
+- without studio open: `initialize` works, `tools/list` is empty after ~15 s.
+
+## rules
+
+- **only vinegar's bundled wine** (`kombucha`), never system wine: another wine version can upgrade or break the studio prefix.
+- **never write** inside the wine prefix or vinegar's data dir. read only.
+- **stdout belongs to the mcp stream** in `serve`. everything else goes to stderr.
+- client configs: show the diff, back up (`*.bak`, never overwriting an older backup), and leave jsonc (comments) alone: show a snippet instead.
+- the newest `versions/version-*/StudioMCP.exe` is picked by **mtime**; the folder names are hashes.
+
+## stack
+
+- python 3.12+, managed with **uv**
+- **textual** for the interface (the only runtime dependency). ask before adding anything else.
+- tests: stdlib `unittest`, no pytest. the tests point config and stats at a temp folder (`tests/_env.py`).
+- no nuitka build: `uv tool install .` puts it on `PATH`.
+
+## commands
+
+```
+uv run maukavinegarmcp                                    # tui
+uv run maukavinegarmcp status|clients|stats               # plain cli
+uv run maukavinegarmcp connect <client> [--method write|print] [--scope user|local|project]
+uv run maukavinegarmcp disconnect <client>
+uv run maukavinegarmcp serve                              # what clients run
+uv run maukavinegarmcp locate vinegar <dir>               # custom install
+uv run maukavinegarmcp uninstall [--dry-run] [--keep-stats]
+uv run python -m unittest discover -s . -p 'test_*.py'    # tests
+```
+
+## style rules
+
+same as logski and sembunyika:
+
+- all ui text, docs and comments are lowercase.
+- key hints spell out the key, in **bold**: `enter`, `esc`, `tab`. never `^r`.
+- emphasis comes from color and weight, not capitals: bold for titles, focus, the selected row and keys; dim for counters and secondary text; italic for hints.
+- status colors: green ok / registered, red missing / errors, amber warnings, dim unknown or info.
+- footers only list keys that work right now (`d disconnect` only on a registered client, `? help` only while studio is closed, `l locate` only without vinegar).
+- layout: a box filling the terminal, title bar with name, description and studio state, art on the left (`assets/art.txt`, plain, no accent color), credits under it, key hints in the bottom border. small terminals (under 80×22) hide the art.
+- description: "mean `i want` in makassar-bahasa dialect." credits: "created by rayyanekaputra and opus 5.5".
+
+## screens
+
+### main
+
+```
+╭─ maukavinegarmcp ── mean `i want` in makassar-bahasa dialect. ── ○ studio closed ─╮
+│                                                                                    │
+│ <art>         ╭─ health ─────────────────────────────────────╮                     │
+│               │ ✓ vinegar   1.9.4 · flatpak (system)         │                     │
+│               │ ● sober     1.8.0 · flatpak (system)         │                     │
+│               │ ✓ studio    version-1c723b482cbb4ba4         │                     │
+│               │ ✓ kombucha  20261129140919                   │                     │
+│               │ ✓ bridge    StudioMCP.exe                    │                     │
+│               │ ● running   studio closed · press ? for help │                     │
+│               ╰──────────────────────────────────────────────╯                     │
+│               [ clients ]   sessions                                               │
+│                ▸ claude code       ○ not registered                                │
+│                  zed               ! config has comments                           │
+│                  codex cli         ─ not installed                                 │
+│ do it here easily.                                                                 │
+│ created by rayyanekaputra and opus 5.5                                             │
+╰─ ↑↓ move  enter connect  tab sessions  r refresh  u uninstall  ? help  q quit ─────╯
+```
+
+- title shows `● studio open` (green) or `○ studio closed` (dim), plus `· n live` while clients use the bridge.
+- `sessions` tab: live sessions with a breathing red dot, totals, calls per tool, recent sessions. reloads every 2 s.
+- popups: connect (method + diff + `y` copy), disconnect (diff), uninstall (amber), studio help (`?`, amber), locate (`l`).
+
+## layout
+
+```
+pyproject.toml          uv project (textual)
+src/maukavinegarmcp/
+  __main__.py   entry: no args → tui, else cli
+  cli.py        status / clients / connect / disconnect / serve / stats / locate / uninstall
+  app.py        textual app, main screen, keybindings
+  detect.py     vinegar / sober installs, studio env, launch command, studio running
+  health.py     health checks for the box and `status`
+  clients.py    mcp client detection, config writers (json, vscode, zed, codex toml, claude cli)
+  proxy.py      stdio proxy around StudioMCP.exe, stats recording
+  stats.py      sqlite at ~/.local/state/maukavinegarmcp/stats.db
+  config.py     ~/.config/maukavinegarmcp/config.toml (custom paths, chosen install)
+  uninstall.py  undo everything we set up
+  assets/       art.txt
+  widgets/      side, style, health box, clients list, sessions, connect screen, popups, clipboard
+tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
+```
+
+## working rules
+
+- **don't implement anything until the user explicitly says go.** plan first, wait for go.
+- explain python, textual and wine/flatpak ideas briefly as they come up, like a mentor.
+- keep changes small; ask before large refactors.
+- for every change, say how to test it by hand.
+- before saying something works, run it: unit tests, plus the real tui (pilot) and the real bridge.
+- commit each change with a clear message.
+
+## known gotchas
+
+- `pgrep -f RobloxStudioBeta` matches your own shell. studio detection only looks at argv[0].
+- killing `flatpak run` leaves the sandbox shutting down for a second or two; wait before checking for leftovers.
+- a textual widget with `height: auto` measures once: reactives that change its line count need `layout=True`.
+- `claude mcp get` is slow (~1–2 s): client detection runs in a worker thread.
+- `local` and `project` claude scopes apply to the folder the tui was started in.
+- zed's `settings.json` is jsonc: never rewrite it, show a snippet.
+
+## backlog
+
+- detect whether the mcp toggle is on (needs studio's websocket port)
+- per-client scope display for claude code (`claude mcp get` output)
+- cline / vs code insiders / vscodium config paths
+- other distros' vinegar packages (only flatpak tested)

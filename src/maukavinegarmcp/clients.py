@@ -1,4 +1,4 @@
-"""Detect MCP clients and register the roblox-studio server with them."""
+"""detect mcp clients and register the roblox-studio server with them."""
 
 from __future__ import annotations
 
@@ -159,7 +159,12 @@ class Plan:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         backup = None
         if self.path.exists():
-            backup = self.path.with_name(f"{self.path.name}.{time.strftime('%Y%m%d-%H%M%S')}.bak")
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            backup = self.path.with_name(f"{self.path.name}.{stamp}.bak")
+            n = 1
+            while backup.exists():  # never overwrite an earlier backup (two edits in one second)
+                n += 1
+                backup = self.path.with_name(f"{self.path.name}.{stamp}-{n}.bak")
             shutil.copy2(self.path, backup)
         self.path.write_text(self.new)
         return f"wrote {self.path}" + (f" (backup: {backup.name})" if backup else "")

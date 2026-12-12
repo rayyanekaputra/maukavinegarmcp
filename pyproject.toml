@@ -1,14 +1,19 @@
 [project]
 name = "maukavinegarmcp"
 version = "0.1.0"
-description = "Connect Roblox Studio's built-in MCP server (via Vinegar on Linux) to your AI clients."
+description = "i want roblox studio's mcp on linux, through vinegar"
 readme = "README.md"
-requires-python = ">=3.11"
-dependencies = ["rich>=13"]
+authors = [
+    { name = "rayyanekaputra", email = "rayyan.ekaputra@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "textual>=8.2.8",
+]
 
 [project.scripts]
-maukavinegarmcp = "maukavinegarmcp.cli:main"
+maukavinegarmcp = "maukavinegarmcp.__main__:main"
 
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"

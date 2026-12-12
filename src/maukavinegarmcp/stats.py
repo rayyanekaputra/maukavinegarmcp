@@ -1,7 +1,8 @@
-"""Session/call log in SQLite at ~/.local/state/maukavinegarmcp/stats.db."""
+"""session/call log in sqlite at ~/.local/state/maukavinegarmcp/stats.db."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from pathlib import Path
@@ -37,17 +38,58 @@ CREATE INDEX IF NOT EXISTS calls_session ON calls(session_id);
 """
 
 
-def connect(path: Path = DB_FILE) -> sqlite3.Connection:
+def connect(path: Path | None = None) -> sqlite3.Connection:
+    path = path or DB_FILE  # looked up at call time, so tests can point it elsewhere
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    cols = {r["name"] for r in db.execute("PRAGMA table_info(sessions)")}
+    if "pid" not in cols:  # older db from before live tracking
+        db.execute("ALTER TABLE sessions ADD COLUMN pid INTEGER")
     return db
 
 
 def start_session(db: sqlite3.Connection, studio_version: str | None) -> int:
-    cur = db.execute("INSERT INTO sessions (started, studio_version) VALUES (?, ?)", (time.time(), studio_version))
+    cur = db.execute(
+        "INSERT INTO sessions (started, studio_version, pid) VALUES (?, ?, ?)",
+        (time.time(), studio_version, os.getpid()),
+    )
     return int(cur.lastrowid)
+
+
+def _alive(pid: int | None) -> bool:
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def live_sessions(db: sqlite3.Connection) -> list[dict]:
+    """sessions still running. ones whose proxy died without closing are marked ended."""
+    rows = db.execute(
+        """SELECT s.*, (SELECT COUNT(*) FROM calls c WHERE c.session_id = s.id AND c.method = 'tools/call') calls
+           FROM sessions s WHERE s.ended IS NULL ORDER BY s.started"""
+    ).fetchall()
+    live = []
+    for r in rows:
+        if _alive(r["pid"]):
+            live.append(dict(r))
+        else:
+            db.execute("UPDATE sessions SET ended = COALESCE(ended, ?), exit_reason = COALESCE(exit_reason, 'lost') "
+                       "WHERE id = ?", (time.time(), r["id"]))
+    return live
+
+
+def recent_sessions(db: sqlite3.Connection, limit: int = 8) -> list[dict]:
+    return [dict(r) for r in db.execute(
+        """SELECT s.*, (SELECT COUNT(*) FROM calls c WHERE c.session_id = s.id AND c.method = 'tools/call') calls
+           FROM sessions s WHERE s.ended IS NOT NULL ORDER BY s.started DESC LIMIT ?""", (limit,))]
 
 
 def parse_since(text: str | None) -> float:

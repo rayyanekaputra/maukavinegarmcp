@@ -1,4 +1,4 @@
-"""Tiny flat key/value config at ~/.config/maukavinegarmcp/config.toml."""
+"""tiny flat key/value config at ~/.config/maukavinegarmcp/config.toml."""
 
 from __future__ import annotations
 
