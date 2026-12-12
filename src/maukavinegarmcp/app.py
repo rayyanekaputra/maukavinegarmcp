@@ -9,11 +9,11 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import ContentSwitcher, Static
 
-from . import clients, detect, health, stats
+from . import bridges, clients, detect, health, stats
 from .widgets.clients_list import ClientsList
 from .widgets.connect_screen import ConnectScreen
 from .widgets.health_box import HealthBox
-from .widgets.popups import DisconnectScreen, LocateScreen, StudioHelp, UninstallScreen
+from .widgets.popups import DisconnectScreen, KillScreen, LocateScreen, StudioHelp, UninstallScreen
 from .widgets.sessions import SessionsView
 from .widgets.side import Side
 from .widgets.style import GREEN, keys
@@ -34,6 +34,7 @@ class MainScreen(Screen):
         Binding("tab", "switch_tab", show=False, priority=True),
         Binding("r", "refresh", show=False),
         Binding("u", "uninstall", show=False),
+        Binding("x", "kill", show=False),
         Binding("l", "locate", show=False),
         Binding("question_mark", "help", show=False),
         Binding("q", "app.quit", show=False),
@@ -46,6 +47,7 @@ class MainScreen(Screen):
         self.report: health.Report | None = None
         self.running = False
         self.live = 0
+        self.nbridges = 0
 
     def compose(self) -> ComposeResult:
         with Vertical(id="frame"):
@@ -59,6 +61,7 @@ class MainScreen(Screen):
                         yield SessionsView(id="sessions")
 
     def on_mount(self) -> None:
+        self.nbridges = len(bridges.find())
         self.draw_title()
         self.draw_tabs()
         self.refresh_footer()
@@ -98,6 +101,10 @@ class MainScreen(Screen):
         """cheap checks every few seconds: is studio open, how many live sessions."""
         running = detect.studio_running()
         live = len(self.query_one(SessionsView).live)
+        nb = len(bridges.find())
+        if nb != self.nbridges:
+            self.nbridges = nb
+            self.refresh_footer()
         if running != self.running:
             self.load_health()  # studio opened or closed: redo the health box
         if (running, live) != (self.running, self.live):
@@ -133,7 +140,10 @@ class MainScreen(Screen):
                     pairs.append(("d", "disconnect"))
         else:
             pairs = []
-        pairs += [("tab", other), ("r", "refresh"), ("u", "uninstall")]
+        pairs += [("tab", other), ("r", "refresh")]
+        if self.nbridges:
+            pairs.append(("x", "kill bridges"))
+        pairs.append(("u", "uninstall"))
         if self.report and not self.report.vinegar:
             pairs.append(("l", "locate"))
         if not self.running:
@@ -184,6 +194,13 @@ class MainScreen(Screen):
             if removed:
                 self.app.exit()
         self.app.push_screen(UninstallScreen(), done)
+
+    def action_kill(self) -> None:
+        def done(_killed: bool | None) -> None:
+            self.nbridges = len(bridges.find())
+            self.refresh_footer()
+            self.query_one(SessionsView).reload()
+        self.app.push_screen(KillScreen(), done)
 
     def action_locate(self) -> None:
         if self.report and not self.report.vinegar:

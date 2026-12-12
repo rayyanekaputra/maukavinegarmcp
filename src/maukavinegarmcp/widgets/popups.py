@@ -1,4 +1,4 @@
-"""popups: disconnect, uninstall, studio help, locate."""
+"""popups: disconnect, uninstall, kill bridges, studio help, locate."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 
-from .. import clients, config, uninstall
+from .. import bridges, clients, config, uninstall
 from .style import ACCENT, AMBER, GREEN, RED, diff_text, keys
 
 
@@ -139,6 +139,56 @@ class UninstallScreen(ModalScreen[bool]):
             self.dismiss(True)
         else:
             self.dismiss(False)
+
+
+class KillScreen(ModalScreen[bool]):
+    """amber: stop every StudioMCP.exe bridge. studio itself keeps running."""
+
+    DEFAULT_CSS = _box_css("KillScreen", AMBER, 84)
+    BINDINGS = [Binding("enter", "apply", show=False), Binding("escape,q", "close", show=False)]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.done = False
+        self.found: list[bridges.Bridge] = []
+
+    def compose(self) -> ComposeResult:
+        with Vertical():
+            yield Static(id="body")
+
+    def on_mount(self) -> None:
+        box = self.query_one(Vertical)
+        box.border_title = "! kill bridges"
+        self.found = bridges.find()
+        if not self.found:
+            self.query_one("#body", Static).update(Text("\nno bridges running.\n", style="dim"))
+            box.border_subtitle = keys(("esc", "back"))
+            return
+        t = Text("\n")
+        for b in self.found:
+            t.append(f"  {b.pid:>7}  ", style="dim")
+            t.append("orphan    " if b.orphan else "in use    ", style=AMBER if b.orphan else "bold")
+            t.append(b.cmd.rsplit("/", 1)[-1][:50] + "\n", style="dim")
+        t.append("\nclients using a bridge lose roblox-studio until they reconnect.\n"
+                 "studio keeps running.\n", style="italic dim")
+        self.query_one("#body", Static).update(t)
+        box.border_subtitle = keys(("enter", "kill all"), ("esc", "back"))
+
+    def action_apply(self) -> None:
+        if self.done or not self.found:
+            self.dismiss(self.done)
+            return
+        stopped, left = bridges.stop_all()
+        body = self.query_one("#body", Static)
+        if left:
+            body.update(Text(f"\n✗ still running: {left}\n", style=RED))
+        else:
+            body.update(Text(f"\n✓ stopped {len(stopped)} bridge process(es).\n", style=GREEN))
+        self.done = True
+        self.query_one(Vertical).border_subtitle = keys(("esc", "close"))
+
+    def action_close(self) -> None:
+        self.dismiss(self.done)
 
 
 def studio_help_text() -> Text:

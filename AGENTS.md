@@ -66,7 +66,7 @@ same as logski and sembunyika:
 - key hints spell out the key, in **bold**: `enter`, `esc`, `tab`. never `^r`.
 - emphasis comes from color and weight, not capitals: bold for titles, focus, the selected row and keys; dim for counters and secondary text; italic for hints.
 - status colors: green ok / registered, red missing / errors, amber warnings, dim unknown or info.
-- footers only list keys that work right now (`d disconnect` only on a registered client, `? help` only while studio is closed, `l locate` only without vinegar).
+- footers only list keys that work right now (`d disconnect` only on a registered client, `x kill bridges` only while a bridge runs, `? help` only while studio is closed, `l locate` only without vinegar).
 - layout: a box filling the terminal, title bar with name, description and studio state, art on the left (`assets/art.txt`, plain, no accent color), credits under it, key hints in the bottom border. small terminals (under 80×22) hide the art.
 - description: "mean `i want` in makassar-bahasa dialect." tagline under the art (wrapped at 20): "roblox studio mcp in linux just got easier." credits: "created by rayyanekaputra and opus 5.5".
 
@@ -98,7 +98,7 @@ same as logski and sembunyika:
 
 - title shows `● studio open` (green) or `○ studio closed` (dim), plus `· n live` while clients use the bridge.
 - `sessions` tab: live sessions with a breathing red dot, totals, calls per tool, recent sessions. reloads every 2 s.
-- popups: connect (method + diff + `y` copy), disconnect (diff), uninstall (amber), studio help (`?`, amber), locate (`l`).
+- popups: connect (method + diff + `y` copy), disconnect (diff), uninstall (amber), kill bridges (`x`, amber, only while a bridge runs), studio help (`?`, amber), locate (`l`).
 
 ## layout
 
@@ -142,7 +142,7 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 
 ## status (2026-12-13)
 
-done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (22 passing), bridge cleanup (`bridges`, tree stop, die-with-parent).
+done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (25 passing), bridge cleanup (`bridges --kill`, tui `x`, tree stop, die-with-parent).
 
 verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
 - the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json
