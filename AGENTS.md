@@ -197,6 +197,8 @@ next: phase 4a, a python stand-in host on 13469 (no StudioMCP.exe) that logs exa
 - on `401` studio closes and retries 3 s later: no hang.
 - → **a ruled out**: the request is valid and passes the real host's auth (which only logs rejections, hence the silence). the real host answers it with `101` + an immediate `initialize` frame, and studio's "`Failed ws recv upgrade`" says studio never completed reading that reply. **d (studio's wininet websocket under wine mishandles the `101` / first frame) is the lead.**
 - wineservers: studio's wineserver lives in its flatpak's private mount ns (its `/tmp/.wine-1000` isn't visible outside), so each bridge `flatpak run` starts a **second wineserver on the same prefix**. bridge↔bridge across sandboxes works, so e is unlikely to cause the hang, but it's still a prefix risk.
+- when the host's sandbox shut down (studio closed), its wineserver printed `server/process.c:723: process_destroy: Assertion 'list_empty( &process->asyncs )' failed`: pending async i/o at exit. possibly related to d (wine async socket handling).
+- redacted log excerpts and a draft comment for vinegar#1013 were written to the session scratchpad (`issue-logs/`, `issue-1013-comment.md`); not kept in the repo.
 - next, 4b (can freeze studio): stand-in replies `101` alone, then `101` + frame in one write, then `101` and the frame 1 s later.
 
 ### validation plan
