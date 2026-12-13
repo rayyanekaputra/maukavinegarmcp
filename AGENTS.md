@@ -187,7 +187,7 @@ what changed vs the flatpak failures, one of which is the fix:
 1. ~~one vs two wineservers~~: **ruled out** 2026-12-13 by the bwrap test above.
 2. **the flatpak sandbox / runtime around studio itself**: under flatpak, studio and its wineserver ran inside bwrap on the flatpak runtime's libraries (glibc, gnutls, …) with the sandbox's seccomp filter. now the top suspect.
 3. **vinegar commits after 1.9.4** (22, none about networking: webview2 angle / `--in-process-gpu`, dxvk 3.1/3.2, kombucha update checks, `exec <prog>`, dpi). unlikely.
-3. ~~order~~: **ruled out** 2026-12-13: studio first, then the bridge, works on native too (and stopping / restarting the bridge with studio open).
+4. ~~order~~: **ruled out** 2026-12-13: studio first, then the bridge, works on native too (and stopping / restarting the bridge with studio open).
 
 upstream update, final: `logs/issue-update-final.md` (not posted yet; older drafts: `issue-update-short.md`, `issue-update-native.md`).
 
@@ -228,7 +228,7 @@ upstream update, final: `logs/issue-update-final.md` (not posted yet; older draf
 ## open items
 
 open, in order:
-1. **the freeze**: works on the native build in both orders, and with two wineservers. cause narrowed to the flatpak sandbox / runtime around studio (or, unlikely, the 22 commits). post the update (`logs/issue-update-native.md`) to vinegar#1013 once the user ok's it.
+1. **the freeze**: works on the native build in both orders, and with two wineservers. cause narrowed to the flatpak sandbox / runtime around studio (or, unlikely, the 22 commits). post the update (`logs/issue-update-final.md`) to vinegar#1013 once the user ok's it.
 2. **warn while studio is open**: only for flatpak installs now (amber, tui and `serve` stderr).
 3. `connect` bugs: claude code `connect` fails when `roblox-studio` already exists (remove first, or say so); the `apply (y/n, default y)` prompt does nothing on empty stdin, silently.
 4. `bridges`: match argv[0] only (it lists the caller's shell as an orphan).
