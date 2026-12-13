@@ -17,3 +17,19 @@
 14:46:56   GET /studio HTTP/1.1
 14:46:56   (… identical …)
 14:46:56   -> 401, closed
+
+# studio's own log during the same test (source: ~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/0.750.0.7502041_20261213T064626Z_Studio_C1A8A_last.log, WebSocketTraceError lines, utc; stand-in clock above is local utc+8):
+# studio reads the 401 fine and retries; ConnectFail before and after = stand-in not running
+2026-12-13T06:46:52.407Z,25.407589,0158,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:46:55.438Z,28.438391,0128,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:46:58.470Z,31.470274,0128,6 [DFLog::WebSocketTraceError] ws: 9 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:01.503Z,34.503181,0128,6 [DFLog::WebSocketTraceError] ws: 10 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:04.537Z,37.537464,0128,6 [DFLog::WebSocketTraceError] ws: 11 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:07.570Z,40.570114,0128,6 [DFLog::WebSocketTraceError] ws: 12 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:10.603Z,43.603870,0128,6 [DFLog::WebSocketTraceError] ws: 13 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:13.637Z,46.637360,0128,6 [DFLog::WebSocketTraceError] ws: 14 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:16.670Z,49.670345,0128,6 [DFLog::WebSocketTraceError] ws: 15 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:19.704Z,52.704010,0128,6 [DFLog::WebSocketTraceError] ws: 16 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:22.737Z,55.737072,0128,6 [DFLog::WebSocketTraceError] ws: 17 url: http://localhost:13469/studio error: 401 Unauthorized
+2026-12-13T06:47:25.768Z,58.768360,0158,6 [DFLog::WebSocketTraceError] ws: 18 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:47:28.803Z,61.803062,0154,6 [DFLog::WebSocketTraceError] ws: 19 url: http://localhost:13469/studio error: HttpError: ConnectFail
