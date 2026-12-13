@@ -178,6 +178,17 @@ why the host doesn't answer, candidates:
 - **c. busy host**: the host is still starting (fast flags / telemetry fetch, "fast flags did not load in time") and doesn't serve yet.
 - **d. route/protocol**: studio's request (path `/studio`, headers, version) doesn't match what this host expects.
 
+### validation results (2026-12-13, studio closed)
+- **phase 1 ✓** one bridge gets `connection refused`, becomes host, binds `127.0.0.1:13469` in ~1 s. `auth.token` is not rewritten.
+- **phase 2 ✓ host answers instantly**: `GET /` and ws `/studio` without a token → `401` (logged as `[AUTH] rejected … reason=no_auth_header`); ws `/studio` with `Authorization: Bearer <auth.token>` → `101`, then the host at once sends studio a json-rpc `initialize` frame. two `/studio` connections at once both get `101`. → **b (wine) and c (busy host) ruled out** as general causes.
+- **phase 3 ✓** a second bridge joins the host and gets the full tool list (from the host's cache) in <1 s.
+- the earlier probes with studio open logged **no `[AUTH]` line**: studio's hanging request never got as far as the host's http layer, or it passed auth and hung after the `101`.
+- one wineserver for both studio's and the bridge's sandboxes (seen with studio closed; not yet checked with studio open).
+
+remaining candidates: **a** (studio sends something odd, or no token, and it never gets parsed), **d** (studio's curl mishandles the `101` arriving together with the host's first frame, and waits forever), **e** (something between the studio and bridge sandboxes, e.g. two wineservers on one prefix).
+
+next: phase 4a, a python stand-in host on 13469 (no StudioMCP.exe) that logs exactly what studio sends and replies `401` → safe, no `101`, no freeze expected. then 4b: the stand-in replies `101` only, then `101` + a frame, to find which reply makes studio hang.
+
 ### validation plan
 see "validation plan" in the conversation of 2026-12-13, mirrored here:
 - phase 0, safety: studio closed for phases 1–3. phase 4 only with nothing unsaved, a 10 s kill switch, one bridge.
