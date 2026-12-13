@@ -18,10 +18,15 @@ roblox studio has a built-in mcp server. on windows, studio wires clients to it 
 ## how the bridge works
 
 ```
-client ──stdio──▶ maukavinegarmcp serve ──stdio──▶ StudioMCP.exe (vinegar's wine) ──websocket──▶ studio
+client ──stdio──▶ maukavinegarmcp serve ──stdio──▶ StudioMCP.exe (vinegar's wine)
+                                                        │ first one becomes the host:
+studio ──ws://localhost:13469/studio──▶ host (StudioMCP.exe) ◀──ws── other StudioMCP.exe bridges
 ```
 
-- studio is the server. `StudioMCP.exe` (shipped in every studio version folder) is only a bridge, and it reaches studio over a **localhost websocket** (verified: `ws_client … connection refused (os error 10061)` when studio is closed). so a separate `flatpak run` sandbox works; no `flatpak enter` needed.
+- **studio is a client, not the server** (found 2026-12-13, from studio's log and the exe's strings). `StudioMCP.exe` (shipped in every studio version folder) has two roles: each copy first tries to join a host on `127.0.0.1:13469` (`ws_client`); if that's refused it binds the port and becomes the host itself (`ws_server/host.rs`: "bound port, starting ws host server", "studios: / proxies: / tools cached:"). studio connects to `ws://localhost:13469/studio` every ~3 s. studio never opens a listening port.
+- the host checks an auth token, `appdata/Roblox/StudioMCP/auth.token` (next to it: `tools-cache.json`). the port may be overridable with `MCP_PROXY_HTTP_PORT` (untested).
+- everything talks over localhost tcp, so a separate `flatpak run` sandbox works; no `flatpak enter` needed.
+- vinegar's roblox data lives in `<data>/appdata/Roblox/` (logs in `logs/*Studio*_last.log`, plus `mcp.bat`), not in the prefix's `AppData/Local/Roblox`.
 - flatpak: `flatpak run --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <exe> --stdio`. the data dir is mounted at the same path inside the sandbox.
 - `serve` passes bytes through untouched and only peeks at each json-rpc line for stats.
 - stopping a client (stdin eof) or the proxy (sigterm/sigint/sighup) stops **only the bridge**. studio keeps running.
@@ -132,8 +137,10 @@ tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
 
 ## known gotchas
 
-- **asking studio for its tools freezes vinegar.** with studio open, a client's `tools/list` through the bridge (studio was reachable at least once: one `list_roblox_studios` call answered in ~2.5 s) left studio, and the whole vinegar session with it, frozen; it needed a force quit. see "the freeze" below.
-- with studio open but its mcp server not listening (toggle off, studio still starting, or frozen), `StudioMCP.exe` logs `ws_client … connection refused`, then `timed out waiting for tools to become available` after ~10 s, and answers `tools/list` with `[]`. no studio / wine port shows in `ss -ltnp` then.
+- **a running bridge can freeze studio.** with studio open, starting one bridge (or pressing studio's mcp button while one runs) left studio's main thread hung and vinegar frozen; force quit needed. see "the freeze" below. don't run `serve` against an open studio you care about.
+- `ws_client … connection refused` from `StudioMCP.exe` means no host was on 13469 *yet*; that copy then becomes the host. `timed out waiting for tools to become available` (~10 s) plus `tools/list` = `[]` means no studio finished connecting to the host.
+- `RUST_LOG` does nothing for `StudioMCP.exe`; it only prints warnings.
+- `bridges` matches any process whose command line mentions `StudioMCP.exe`, including your own shell (shows as an "orphan"). it should look at argv[0] only, like studio detection.
 - `pgrep -f RobloxStudioBeta` matches your own shell. studio detection only looks at argv[0].
 - killing `flatpak run` leaves the sandbox shutting down for a second or two; wait before checking for leftovers.
 - a textual widget with `height: auto` measures once: reactives that change its line count need `layout=True`.
@@ -148,35 +155,50 @@ done and committed: detection, status, clients, connect / disconnect, serve prox
 verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
 - the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json
 - client hangup and sigterm both stop the bridge with nothing left behind
+- installed with `uv tool install .` (`~/.local/bin/maukavinegarmcp`; after code changes: `uv tool install . --reinstall`). claude code is registered in user scope as `maukavinegarmcp serve` via our own `connect`; `disconnect` tested.
+- the repo drive is ntfs, automounted at `/mnt/Megatown`: git has `core.fileMode false` (ntfs has no unix modes), and a `.venv` copied from elsewhere breaks (symlinks).
 
 ## the freeze (open, 2026-12-13)
 
-what happened, in order:
-1. claude code (user scope, `uv run --project …`) and claude desktop were both registered. two studio instances were open.
-2. `list_roblox_studios` answered once (~2.5 s). later calls hung; up to 5 `StudioMCP.exe` bridges were running at once (2 claude desktop, 1 claude code, 2 orphans left by the old cleanup bug, now fixed).
-3. trying to get the tools froze studio / vinegar; force quit needed.
-4. after restarting studio: the bridge gets `connection refused`, studio opens no port, `tools/list` is `[]`. the mcp toggle was not checked.
+### history
+1. 2026-12-12: claude code + claude desktop registered, two studios open, up to 5 bridges. `list_roblox_studios` answered once (~2.5 s, `tools-cache.json` written 00:42 local); later calls hung; studio froze.
+2. 2026-12-13, one studio, toggle on, claude desktop closed, no other bridge:
+   - studio log, no bridge: `ws://localhost:13469/studio` → `ConnectFail` every ~3 s. harmless.
+   - probe 1 (`serve`, `initialize` + `tools/list`, ~27 s): bridge got `connection refused`, became host. studio's next attempt (`ws: 22`) connected over tcp, then **got no upgrade reply for ~25 s**; when the probe exited: `recv failure: connection reset by peer`, studio carried on. `tools/list` = `[]`.
+   - probe 2 (same, direct `flatpak run`): same pattern, then `StudioHangMonitor: hang in progress … MainThreadHangs` at 06:36:37 (around when the probe was killed). studio log stopped; vinegar frozen; force quit.
+   - user: pressing studio's mcp button (bottom right) while a bridge runs freezes studio every time.
+   - earlier sessions' logs (2026-12-12) show the same `connection reset by peer` after hanging upgrades.
 
-not known yet:
-- whether the freeze comes from several bridges talking to studio at once, from two studios, or from a single `tools/list` under wine.
-- which port studio's mcp websocket uses (`ss -ltnp` while it works would show it).
+### diagnosis (to validate)
+studio connects to the host on 13469, the host accepts tcp but **never answers the websocket upgrade**, and studio waits for it on (or blocking) its main thread → freeze. one bridge + one studio is enough; several bridges / two studios are not required.
 
-next test, one variable at a time, nothing else connected (quit claude desktop, `bridges --kill`, one studio, a place open, toggle on):
-1. `ss -ltnp` shows a studio / wine port.
-2. one manual `serve` probe: `initialize` + `tools/list`, with a timeout. if studio freezes, the single-bridge case is enough to freeze it.
-3. only then a real client.
+why the host doesn't answer, candidates:
+- **a. auth**: the request lacks or carries a token the host doesn't accept (token file, rotation, `[AUTH]` checks) and the host stalls instead of rejecting.
+- **b. wine**: the host's async socket i/o (tokio / iocp) doesn't complete the reply under wine.
+- **c. busy host**: the host is still starting (fast flags / telemetry fetch, "fast flags did not load in time") and doesn't serve yet.
+- **d. route/protocol**: studio's request (path `/studio`, headers, version) doesn't match what this host expects.
+
+### validation plan
+see "validation plan" in the conversation of 2026-12-13, mirrored here:
+- phase 0, safety: studio closed for phases 1–3. phase 4 only with nothing unsaved, a 10 s kill switch, one bridge.
+- phase 1, host alone (studio closed): start one bridge; `ss -ltnp` shows 13469 owned by wine; note how long until it binds; check `auth.token` mtime before/after (rotation?).
+- phase 2, knock from linux: python stdlib raw socket to `127.0.0.1:13469`, 5 s timeout each: (1) plain `GET /` → any http reply? (2) ws upgrade on `/studio` without a token, (3) with `Authorization: Bearer <auth.token>` (token never printed), (4) the same after waiting 30–60 s after start. reply = 101 / 401 / hang tells a vs b vs c.
+- phase 3, second proxy: start a second bridge while the first hosts. if it logs "connected to ws host" fast, the host's server loop works under wine (rules out a general b) and the hang is specific to studio's request (a or d).
+- phase 4, studio (only if phase 2 got a reply): one studio, one bridge, watch studio's log live; kill the bridge after 10 s without a `/studio` upgrade success. optionally `WINEDEBUG=+winsock` on the host (stderr only) to see whether the reply is ever sent.
 
 ## open items
 
 open, in order:
-1. **the freeze** above. no working `tools/list` with studio open yet, and no `tools/call` in stats.
+1. **the freeze** above: run the validation plan. no working `tools/list` with studio open yet, and no `tools/call` in stats.
 2. clear the three test sessions (`proxytest`, `killtest` ×2) from `~/.local/state/maukavinegarmcp/stats.db`; ask first.
-3. user to decide: `uv tool install .` before registering (the repo is on an external drive, `/run/media/moke/Megatown`, so a `uv run --project` registration breaks when it isn't mounted).
-4. user to pick the claude code scope (user or local), then `connect claude-code`, check `claude mcp list`, and test `disconnect` / uninstall's `claude mcp remove` path (untested so far).
+3. `connect` bugs (found 2026-12-13): claude code `connect` fails when `roblox-studio` already exists (should remove first, or say so); the `apply (y/n, default y)` prompt does nothing on empty stdin, silently.
+4. `bridges`: match argv[0] only (it lists the caller's shell as an orphan).
+5. warn in the tui / `serve` while studio is open, until the freeze is fixed.
+6. test uninstall's `claude mcp remove` path (connect / disconnect now tested for real).
 
 ## backlog
 
-- detect whether the mcp toggle is on (needs studio's websocket port)
+- detect whether studio's mcp is on (studio is a client: watch its log for `13469` attempts, or whether anything connects to the host)
 - per-client scope display for claude code (`claude mcp get` output)
 - cline / vs code insiders / vscodium config paths
 - other distros' vinegar packages (only flatpak tested)
