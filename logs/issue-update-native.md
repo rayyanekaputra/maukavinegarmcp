@@ -36,25 +36,37 @@ over ~6 minutes, six studio sessions connected to that one host (several open at
 2026-12-13T09:29:16.994Z,218.994858,0a38,6 [DFLog::WebSocketTraceError] ws: 1 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
 ```
 
-### the difference i can see: one wineserver
+### it's not the second wineserver
 
-native, studio and `StudioMCP.exe` share one wineserver:
+native, studio and `StudioMCP.exe` normally share one wineserver:
 ```
 $ ss -ltnp | grep 13469
 LISTEN 0      128        127.0.0.1:13469      0.0.0.0:*    users:(("main",pid=13057,fd=92),("wineserver",pid=9222,fd=2475))
 $ pgrep -a wineserver
 9222 ~/.local/share/vinegar/kombucha/bin/wineserver --persistent=6
 ```
-(pid 13057 is `StudioMCP.exe --stdio`.)
+on the flatpak, each `flatpak run` gets a private `/tmp`, so the `StudioMCP.exe` started by the mcp client got a second wineserver on the same prefix as studio's. that was my first suspect, so i recreated it natively: studio open, then the bridge in `bwrap` with its own `/tmp`:
+```bash
+bwrap --dev-bind / / --tmpfs /tmp --die-with-parent \
+  env WINEPREFIX=$D/prefixes/studio WINEDEBUG=-all \
+  $D/kombucha/bin/wine $D/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
+```
+two wineservers on the prefix, the bwrap one is the host:
+```
+36177 ~/.local/share/vinegar/kombucha/bin/wineserver --persistent=6
+36835 ~/.local/share/vinegar/kombucha-20261129140919/lib/wine/../../bin/wineserver
+LISTEN 0      128        127.0.0.1:13469      0.0.0.0:*    users:(("wineserver",pid=36835,fd=264),("main",pid=36831,fd=92))
+```
+studio still joined on its next try, answered the host (`No proxy found waiting for response init-tools-…` on the host's stderr ~1.3 s in, i had no client asking), and closed cleanly when i stopped the bridge:
+```
+2026-12-13T09:57:18.350Z,27.350372,0154,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T09:57:50.581Z,59.581726,0128,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
+```
+no hang.
 
-on the flatpak, each `flatpak run` gets its own private `/tmp`, so the `StudioMCP.exe` started by the mcp client got a **second wineserver on the same prefix** as studio's. that's the setup that froze. on exit, that second wineserver also printed `server/process.c:723: process_destroy: Assertion 'list_empty( &process->asyncs )' failed`.
+### what's left
 
-### what i haven't ruled out
-
-1. **one vs two wineservers** (my top suspect, above)
-2. **the 22 commits after 1.9.4** (none look network-related to me: webview2 angle / `--in-process-gpu`, dxvk, kombucha update checks, `exec`, dpi)
-
-not the order: studio first works too. studio open with the mcp toggle on, `ConnectFail` every 3 s, then i started the bridge (three times, one mcp session each). each time studio joined on its next try, the tools answered, and when the session ended studio closed cleanly and went back to `ConnectFail` until the next one:
+not the order either: studio first works too. studio open with the mcp toggle on, `ConnectFail` every 3 s, then i started the bridge (three times, one mcp session each). each time studio joined on its next try, the tools answered, and when the session ended studio closed cleanly and went back to `ConnectFail` until the next one:
 ```
 2026-12-13T09:45:04.960Z ws: 4 HttpError: ConnectFail
                                        <- bridge starts, studio joins
@@ -62,4 +74,8 @@ not the order: studio first works too. studio open with the mcp toggle on, `Conn
 2026-12-13T09:45:12.327Z ws: 6 HttpError: ConnectFail
 ```
 
-if it's 1, flatpak users would need the bridge to run inside studio's sandbox (`flatpak enter`), or vinegar to start it, so both share one wineserver. i'll test `flatpak enter` next and report back.
+so what's left between my flatpak (freezes) and my native build (works):
+1. **the flatpak sandbox / runtime around studio itself**: studio and its wineserver running inside bwrap, on the flatpak runtime's libraries and seccomp filter. my top suspect now.
+2. **the 22 commits after 1.9.4** (none look network-related to me: webview2 angle / `--in-process-gpu`, dxvk, kombucha update checks, `exec`, dpi)
+
+on the flatpak, studio handled every reply that closed the connection fine (the `nc` text, the `401`) and only got stuck on the real `101` + `initialize`, the one reply that keeps the connection open. it never noticed the data arrived and only woke up when the bridge was killed (`connection reset by peer`). natively the same reply is read instantly, so whatever breaks that wake-up lives in the flatpak environment studio runs in.
