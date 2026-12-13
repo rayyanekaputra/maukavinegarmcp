@@ -89,6 +89,23 @@ and the roblox studio log closes it and just retries 3 s later, no hang:
 2026-12-13T08:08:02.650Z,244.650391,0158,6 [DFLog::WebSocketTraceError] ws: 79 url: http://localhost:13469/studio error: HttpError: ConnectFail
 ```
 
+### what to expect when sending 101
+this is what should happen when the real host (`StudioMCP.exe`) answers roblox studio, going by the websocket standard and the host's own messages (`Handshake complete`, `Received … tools from WS host`, `Tools cached`):
+
+1. roblox studio sends the upgrade (same request as the `nc` test above).
+2. the host answers `101 Switching Protocols` with `sec-websocket-accept` (same as the curl test above).
+3. roblox studio checks `sec-websocket-accept`, and the connection is now a websocket.
+4. the host sends the json-rpc `initialize` right away (the frame curl received above).
+5. roblox studio answers it with its capabilities, then hands over its tools.
+6. the host caches them (`tools-cache.json` next to `auth.token`), and the mcp client's `tools/list` returns the tools instead of `[]`.
+7. roblox studio's status bar should change from "no clients connected" to a connected client.
+
+what actually happens under vinegar: roblox studio stops at step 3. its log shows nothing for that attempt (`ws: 22` silent ~28 s instead of 3), the host gets no answer to `initialize`, `tools/list` stays `[]` (`Timed out waiting for tools to become available`), and then either:
+- the bridge is stopped → `Failed ws recv upgrade … Connection reset by peer`, roblox studio recovers, or
+- it stays stuck → `StudioHangMonitor … MainThreadHangs`, the log ends, vinegar needs `flatpak kill`.
+
+it did get through once for me (2026-12-12, two studios open at the time): one `list_roblox_studios` call answered in ~2.5 s and `tools-cache.json` was written, then every later attempt hung.
+
 ###diagnose
 the request is fine, the host is fine, and roblox studio handles a closed or failed attempt fine. it only gets stuck reading the websocket upgrade (`101`) and blocks its main thread on it. looks like roblox studio's websocket client (`WinInet` in the user agent) under wine, not the mcp client or `StudioMCP.exe`
 
