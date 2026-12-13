@@ -1,0 +1,69 @@
+# source: native vinegar build (no flatpak), 2026-12-13. studio log lines, StudioMCP.exe stderr,
+# the mcp client's log, and `ss` / `pgrep` / `git describe`. home paths shown as ~. times utc
+# unless noted.
+
+## setup
+$ git -C ~/.local/opt/vinegar describe --tags      # vinegar built from source, installed as /usr/bin/vinegar
+v1.9.4-22-ga8b04c2
+kombucha 20261129140919, studio version-1c723b482cbb4ba4 (RobloxApp 0.750.0.7502041), ubuntu 26.04.1 lts, kernel 7.0.0-48
+data dir: ~/.local/share/vinegar   (prefix ~/.local/share/vinegar/prefixes/studio)
+
+## the bridge, as the mcp client starts it (stdio, same prefix and wine as studio)
+WINEPREFIX=~/.local/share/vinegar/prefixes/studio WINEDEBUG=-all \
+  ~/.local/share/vinegar/kombucha/bin/wine \
+  ~/.local/share/vinegar/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
+
+StudioMCP.exe stderr (the whole of it):
+2026-12-13T09:24:15.513785Z  WARN studio_mcp_proxy::proxy_server::ws_client: WS host connection error: IO error: Connection refused. (os error 10061)
+2026-12-13T09:24:15.520883Z  WARN rmcp::service: response error id=listen:0 error=ErrorData { code: ErrorCode(-32601), message: "subscriptions/listen", data: None }
+(first line: no host yet, so it becomes the host. second: the client asked for an optional method; harmless.)
+
+## one wineserver: studio and the host share it
+$ ss -ltnp | grep 13469
+LISTEN 0      128        127.0.0.1:13469      0.0.0.0:*    users:(("main",pid=13057,fd=92),("wineserver",pid=9222,fd=2475))
+$ tr '\0' ' ' < /proc/13057/cmdline
+~/.local/share/vinegar/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
+$ pgrep -a wineserver
+9222 ~/.local/share/vinegar/kombucha/bin/wineserver --persistent=6
+
+## studio sessions while the host ran (one log each). none has ConnectFail (each connected on the
+## first try), none has a hang. the four extra studios closed at 09:29 with a clean close:
+== 0.750.0.7502041_20261213T092416Z_Studio_07197_last.log   (started 1 s after the host)
+   no WebSocketTrace lines, no ConnectFail, no MainThreadHangs
+== 0.750.0.7502041_20261213T092538Z_Studio_589AF_last.log
+2026-12-13T09:29:16.994Z,218.994858,0a38,6 [DFLog::WebSocketTraceError] ws: 1 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
+== 0.750.0.7502041_20261213T092538Z_Studio_925DE_last.log
+2026-12-13T09:29:16.747Z,218.747574,09d0,6 [DFLog::WebSocketTraceError] ws: 1 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
+== 0.750.0.7502041_20261213T092557Z_Studio_FF5EE_last.log
+2026-12-13T09:29:15.146Z,198.146713,0250,6 [DFLog::WebSocketTraceError] ws: 1 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
+== 0.750.0.7502041_20261213T092557Z_Studio_5C923_last.log
+2026-12-13T09:29:16.272Z,199.272751,1208,6 [DFLog::WebSocketTraceError] ws: 1 url: http://localhost:13469/studio error: Failed ws recv - err: 0 "No error", curlErrBuf: ""
+== 0.750.0.7502041_20261213T092943Z_Studio_6FACD_last.log   (the studio used for the tool calls below)
+   no WebSocketTrace lines, no ConnectFail, no MainThreadHangs
+
+## the mcp client's log (claude code): each studio connecting shows up as tools/list_changed
+09:24:15.528 Successfully connected (transport: stdio) in 574ms
+09:24:15.528 Connection established with capabilities: {"hasTools":true,...,"serverVersion":{"name":"RobloxStudio","version":"1.0.0"}...}
+09:24:17.311 Received tools/list_changed notification, refreshing tools
+09:25:46.618 Received tools/list_changed notification, refreshing tools
+09:25:47.697 Received tools/list_changed notification, refreshing tools
+09:26:06.491 Received tools/list_changed notification, refreshing tools
+09:26:07.573 Received tools/list_changed notification, refreshing tools
+09:29:49.712 Received tools/list_changed notification, refreshing tools
+09:29:50.792 Received tools/list_changed notification, refreshing tools
+09:30:34.280 Calling MCP tool: list_roblox_studios
+09:30:34.358 Tool 'list_roblox_studios' completed successfully in 78ms
+09:30:40.791 Calling MCP tool: get_studio_state
+09:30:40.792 Calling MCP tool: search_game_tree
+09:30:40.840 Tool 'get_studio_state' completed successfully in 49ms
+09:30:40.857 Tool 'search_game_tree' completed successfully in 65ms
+
+## results
+list_roblox_studios -> [{"mode":"Edit","name":"Place1","persistedToCloud":false,...}]
+get_studio_state    -> Current Studio Mode: Edit / Available DataModels: Edit
+search_game_tree    -> Workspace: Camera, Baseplate, Terrain, SpawnLocation
+
+## files next to auth.token (local time, utc+8)
+$ ls -la ~/.local/share/vinegar/appdata/Roblox/StudioMCP/
+-rw-rw-r--+  1 user user     64 Dec 13 17:22 auth.token
+-rw-rw-r--   1 user user 133667 Dec 13 17:29 tools-cache.json
