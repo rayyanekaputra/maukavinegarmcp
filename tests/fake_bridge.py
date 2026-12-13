@@ -19,6 +19,10 @@ for line in sys.stdin:
             print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -1, "message": "nope"}}), flush=True)
             continue
         result = {"content": [{"type": "text", "text": "ok"}]}
+    elif m == "subscriptions/listen":
+        # like StudioMCP.exe: an optional method it doesn't support
+        print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": m}}), flush=True)
+        continue
     else:
         result = {}
     print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}), flush=True)

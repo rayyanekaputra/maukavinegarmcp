@@ -11,6 +11,12 @@ from .config import STATE_DIR
 
 DB_FILE = STATE_DIR / "stats.db"
 
+# stored as the error of an optional method the bridge doesn't support.
+# not counted as an error. older rows stored the method name itself
+# (that's the message StudioMCP.exe sends), so those are skipped too.
+UNSUPPORTED = "unsupported method"
+REAL_ERROR = "c.error IS NOT NULL AND c.error != 'unsupported method' AND c.error != c.method"
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY,
@@ -113,8 +119,8 @@ def summary(db: sqlite3.Connection, since: float = 0.0) -> dict:
         (now, since),
     ).fetchone()
     calls = db.execute(
-        """SELECT c.tool, COUNT(*) n, AVG(c.duration_ms) avg_ms, MAX(c.duration_ms) max_ms,
-                  SUM(c.error IS NOT NULL) errors
+        f"""SELECT c.tool, COUNT(*) n, AVG(c.duration_ms) avg_ms, MAX(c.duration_ms) max_ms,
+                  SUM({REAL_ERROR}) errors
            FROM calls c JOIN sessions s ON s.id = c.session_id
            WHERE c.method = 'tools/call' AND s.started >= ?
            GROUP BY c.tool ORDER BY n DESC""",
@@ -127,8 +133,8 @@ def summary(db: sqlite3.Connection, since: float = 0.0) -> dict:
         (now, since),
     ).fetchall()
     errors = db.execute(
-        """SELECT COUNT(*) FROM calls c JOIN sessions s ON s.id = c.session_id
-           WHERE c.error IS NOT NULL AND s.started >= ?""",
+        f"""SELECT COUNT(*) FROM calls c JOIN sessions s ON s.id = c.session_id
+           WHERE {REAL_ERROR} AND s.started >= ?""",
         (since,),
     ).fetchone()[0]
     slowest = db.execute(

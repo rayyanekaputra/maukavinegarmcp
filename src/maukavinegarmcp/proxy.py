@@ -20,6 +20,8 @@ import time
 from . import bridges, stats
 from .detect import StudioEnv
 
+METHOD_NOT_FOUND = -32601  # json-rpc
+
 
 def log(msg: str) -> None:
     print(f"maukavinegarmcp: {msg}", file=sys.stderr, flush=True)
@@ -78,7 +80,13 @@ class Proxy:
             method, tool, t0 = req
             error = None
             if "error" in m:
-                error = str((m["error"] or {}).get("message", m["error"]))[:500]
+                err = m["error"] if isinstance(m["error"], dict) else {}
+                if err.get("code") == METHOD_NOT_FOUND and method != "tools/call":
+                    # an optional method the bridge doesn't have (claude code
+                    # tries subscriptions/listen): normal, not a failure
+                    error = stats.UNSUPPORTED
+                else:
+                    error = str(err.get("message", m["error"]))[:500]
             elif isinstance(m.get("result"), dict) and m["result"].get("isError"):
                 error = "tool returned isError"
             with self.lock:

@@ -43,6 +43,7 @@ class ProxyEndToEnd(unittest.TestCase):
             req(3, "tools/call", {"name": "run_code", "arguments": {}}),
             req(4, "tools/call", {"name": "run_code", "arguments": {}}),
             req(5, "tools/call", {"name": "broken", "arguments": {}}),
+            req(6, "subscriptions/listen"),
         ]
         p = subprocess.run([sys.executable, "-c", RUN_PROXY], input="\n".join(lines) + "\n",
                            capture_output=True, text=True, timeout=30, env=dict(os.environ))
@@ -50,8 +51,8 @@ class ProxyEndToEnd(unittest.TestCase):
 
         # stdout is only the json stream: one response per request, in order
         out = [json.loads(line) for line in p.stdout.splitlines()]
-        self.assertEqual([m["id"] for m in out], [1, 2, 3, 4, 5])
-        self.assertIn("error", out[-1])
+        self.assertEqual([m["id"] for m in out], [1, 2, 3, 4, 5, 6])
+        self.assertIn("error", out[4])
 
         db = stats.connect()
         s = stats.summary(db)
@@ -61,6 +62,7 @@ class ProxyEndToEnd(unittest.TestCase):
         tools = {t["tool"]: t for t in s["tools"]}
         self.assertEqual(tools["run_code"]["n"], 2)
         self.assertEqual(tools["broken"]["errors"], 1)
+        # the unsupported subscriptions/listen is not an error
         self.assertEqual(s["errors"], 1)
         self.assertEqual(stats.live_sessions(db), [])
 
