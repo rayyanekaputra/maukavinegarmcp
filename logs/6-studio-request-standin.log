@@ -1,3 +1,4 @@
+# source: output of a python stdlib script listening on 127.0.0.1:13469 in place of StudioMCP.exe (no StudioMCP.exe running), printing each request studio sent and replying 401. the token is compared with %LOCALAPPDATA%\Roblox\StudioMCP\auth.token, never printed
 # studio open, MCP on; a python stand-in on 127.0.0.1:13469 logs the request and answers 401.
 # studio sends this every ~3 s (10 identical requests in 30 s), and on 401 just retries; no hang.
 14:46:53 conn from 56994: 438 bytes in 0.00s

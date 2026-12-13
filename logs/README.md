@@ -2,6 +2,14 @@
 
 redacted excerpts from the studio mcp freeze investigation (2026-12-13), for [vinegarhq/vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013). home paths, user name, roblox user id and the auth token are removed.
 
+## sources
+
+- **studio log** (files 1-3): studio writes it to `%LOCALAPPDATA%\Roblox\logs\`. under the vinegar flatpak that is `~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/`, file `0.750.0.7502041_20261213T063309Z_Studio_E8A17_last.log`. timestamps are utc.
+- **StudioMCP.exe stderr** (files 4-5): the bridge / host prints rust tracing warnings to stderr. started with `flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio`, where `<data>` is `~/.var/app/org.vinegarhq.Vinegar/data/vinegar`; probe 1 through `maukavinegarmcp serve`, which runs the same command. the wineserver assertion in file 5 is from the same stderr, as the sandbox exited.
+- **python scripts** (files 5-6): small stdlib scripts, one sending http / websocket upgrade requests to `127.0.0.1:13469`, one listening on `127.0.0.1:13469` in place of StudioMCP.exe and printing what studio sends. the auth token (`%LOCALAPPDATA%\Roblox\StudioMCP\auth.token`) is only compared, never printed.
+
+each file's first line names its source.
+
 setup: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482cbb4ba4, one studio, mcp on.
 
 | file | shows |

@@ -67,6 +67,12 @@ wineserver: server/process.c:723: void process_destroy(struct object *): Asserti
 
 Side note on the "second container" theory: each `flatpak run` gets its own private `/tmp`, so the bridge starts a second wineserver on the same prefix. That may be worth avoiding in general, but bridge-to-bridge traffic across two sandboxes works fine, so it doesn't look like the cause of the hang.
 
+### Where the logs come from
+
+- **Studio log**: `%LOCALAPPDATA%\Roblox\logs\*_Studio_*_last.log`, which under the Flatpak is `~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/` (timestamps UTC)
+- **StudioMCP.exe**: its stderr (Rust tracing warnings), started with `flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/<version>/StudioMCP.exe --stdio`, `<data>` = `~/.var/app/org.vinegarhq.Vinegar/data/vinegar`
+- **Requests / Studio's request**: small Python stdlib scripts, one sending raw HTTP/websocket requests to `127.0.0.1:13469`, one listening on `127.0.0.1:13469` instead of StudioMCP.exe (token only compared, never printed)
+
 @sewnie when you had MCP working, how was `StudioMCP.exe` started (a `flatpak run` like above, `flatpak enter` into Studio's sandbox, or something else), and on which Studio version? That difference might be the key.
 
 Next I'm going to test which part of the reply Studio chokes on (`101` alone, `101` + frame in one write, `101` then the frame a second later).

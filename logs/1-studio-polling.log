@@ -1,3 +1,4 @@
+# source: studio's own log (studio = %LOCALAPPDATA%\Roblox\logs, under vinegar flatpak: ~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/0.750.0.7502041_20261213T063309Z_Studio_E8A17_last.log), lines 06:34:12-06:34:18 utc matching 13469 / 10061
 # studio log, no bridge running: studio polls the host every ~3 s
 2026-12-13T06:34:12.152Z,63.152431,0128,12 [DFLog::HttpTraceError] CURLINFO_OS_ERRNO: 10061 Unknown error
 2026-12-13T06:34:12.152Z,63.152431,0128,12 [DFLog::HttpTraceError] CURLOPT_ERRORBUFFER: Failed to connect to localhost port 13469 after 2 ms: Error

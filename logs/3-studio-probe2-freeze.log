@@ -1,3 +1,4 @@
+# source: studio's own log, ~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/0.750.0.7502041_20261213T063309Z_Studio_E8A17_last.log, WebSocketTraceError + Hang lines from 06:36:05 utc to the end of the file. the bridge was started at ~06:36:08 directly with: flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
 # studio log, probe 2: same, then main thread hang; log ends here (vinegar frozen, flatpak kill needed)
 2026-12-13T06:36:06.528Z,177.528854,0150,6 [DFLog::WebSocketTraceError] ws: 48 url: http://localhost:13469/studio error: HttpError: ConnectFail
 2026-12-13T06:36:09.564Z,180.564590,015c,6 [DFLog::WebSocketTraceError] ws: 49 url: http://localhost:13469/studio error: HttpError: ConnectFail

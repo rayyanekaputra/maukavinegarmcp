@@ -1,3 +1,4 @@
+# source: stderr of StudioMCP.exe --stdio (rust tracing output). probe 1 via `maukavinegarmcp serve` (which runs the command below), probe 2 directly with: flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
 # StudioMCP.exe --stdio stderr, studio open (probe 1 and 2)
 2026-12-13T06:34:19.196977Z  WARN studio_mcp_proxy::proxy_server::ws_client: WS host connection error: IO error: Connection refused. (os error 10061)
 2026-12-13T06:34:29.871223Z  WARN studio_mcp_proxy::proxy_server::handler: Timed out waiting for tools to become available
