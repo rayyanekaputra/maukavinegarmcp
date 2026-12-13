@@ -1,0 +1,13 @@
+# studio log, no bridge running: studio polls the host every ~3 s
+2026-12-13T06:34:12.152Z,63.152431,0128,12 [DFLog::HttpTraceError] CURLINFO_OS_ERRNO: 10061 Unknown error
+2026-12-13T06:34:12.152Z,63.152431,0128,12 [DFLog::HttpTraceError] CURLOPT_ERRORBUFFER: Failed to connect to localhost port 13469 after 2 ms: Error
+2026-12-13T06:34:12.152Z,63.152431,0154,12 [DFLog::HttpTraceError] HttpResponse(#167 0x140d53e0f8) time:3.6ms (net:3.5ms timeInRetryQueue:0.0ms) error:3 message:HttpError: ConnectFail url:{ "http://localhost:13469/studio" } ip: external:0 numberOfTimesRetried:0
+2026-12-13T06:34:12.152Z,63.152431,0154,6 [DFLog::WebSocketTraceError] ws: 19 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:34:15.183Z,66.183846,0128,12 [DFLog::HttpTraceError] CURLINFO_OS_ERRNO: 10061 Unknown error
+2026-12-13T06:34:15.183Z,66.183846,0128,12 [DFLog::HttpTraceError] CURLOPT_ERRORBUFFER: Failed to connect to localhost port 13469 after 1 ms: Error
+2026-12-13T06:34:15.183Z,66.183846,015c,12 [DFLog::HttpTraceError] HttpResponse(#177 0x1416ad85f8) time:2.2ms (net:2.1ms timeInRetryQueue:0.0ms) error:3 message:HttpError: ConnectFail url:{ "http://localhost:13469/studio" } ip: external:0 numberOfTimesRetried:0
+2026-12-13T06:34:15.183Z,66.183846,015c,6 [DFLog::WebSocketTraceError] ws: 20 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:34:18.218Z,69.218025,0128,12 [DFLog::HttpTraceError] CURLINFO_OS_ERRNO: 10061 Unknown error
+2026-12-13T06:34:18.218Z,69.218025,0128,12 [DFLog::HttpTraceError] CURLOPT_ERRORBUFFER: Failed to connect to localhost port 13469 after 3 ms: Error
+2026-12-13T06:34:18.218Z,69.218025,0154,12 [DFLog::HttpTraceError] HttpResponse(#180 0x13ca31bdf8) time:3.9ms (net:3.8ms timeInRetryQueue:0.0ms) error:3 message:HttpError: ConnectFail url:{ "http://localhost:13469/studio" } ip: external:0 numberOfTimesRetried:0
+2026-12-13T06:34:18.218Z,69.218025,0154,6 [DFLog::WebSocketTraceError] ws: 21 url: http://localhost:13469/studio error: HttpError: ConnectFail

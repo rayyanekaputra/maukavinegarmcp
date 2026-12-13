@@ -1,0 +1,15 @@
+# StudioMCP.exe as host, studio closed: knocks from linux, then a second bridge joining
+2026-12-13T06:40:58.834638Z  WARN studio_mcp_proxy::proxy_server::ws_client: WS host connection error: IO error: Connection refused. (os error 10061)
+2026-12-13T06:41:09.278978Z  WARN studio_mcp_proxy::ws_server::server: [AUTH] Rejected WebSocket request: mode=enforce action=reject status=401 reason=no_auth_header
+2026-12-13T06:41:09.279629Z  WARN studio_mcp_proxy::ws_server::server: [AUTH] Rejected WebSocket request: mode=enforce action=reject status=401 reason=no_auth_header
+2026-12-13T06:41:09.280730Z  WARN studio_mcp_proxy::ws_server::server: [AUTH] Rejected WebSocket request: mode=enforce action=reject status=401 reason=no_auth_header
+2026-12-13T06:41:53.374219Z  WARN studio_mcp_proxy::ws_server::server: WebSocket error from proxy 87df63a7-8de9-4196-84d1-77ec6049e3cd: WebSocket protocol error: Connection reset without closing handshake
+wineserver: server/process.c:723: void process_destroy(struct object *): Assertion `list_empty( &process->asyncs )' failed.
+
+# client side (python, raw socket to 127.0.0.1:13469):
+GET /                             0.0s  HTTP/1.1 401 Unauthorized
+ws /studio, no token              0.0s  HTTP/1.1 401 Unauthorized
+ws /studio, token                 0.0s  HTTP/1.1 101 Switching Protocols  ['sec-websocket-accept: …']
+ws /proxy, no token               0.0s  HTTP/1.1 401 Unauthorized
+after 101 the host immediately sends: {"type":"json_rpc","jsonrpc":"2.0","id":"init-…","method":"initialize","params":{"capabilities":{"roots":{"listChanged":true}},"clientInfo":{"name":"StudioMCP",…
+second StudioMCP.exe --stdio joining this host: initialize + tools/list answered with the full tool list in <1 s

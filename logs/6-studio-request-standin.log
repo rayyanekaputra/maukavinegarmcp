@@ -1,0 +1,18 @@
+# studio open, MCP on; a python stand-in on 127.0.0.1:13469 logs the request and answers 401.
+# studio sends this every ~3 s (10 identical requests in 30 s), and on 401 just retries; no hang.
+14:46:53 conn from 56994: 438 bytes in 0.00s
+14:46:53   GET /studio HTTP/1.1
+14:46:53   Cache-Control: no-cache
+14:46:53   Connection: Upgrade
+14:46:53   User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
+14:46:53   Authorization: Bearer <64 chars, matches auth.token: True>
+14:46:53   traceparent: 00-5f69037ee4f8b8566908044280c9cc25-59564775b8b227cd-00
+14:46:53   Host: localhost:13469
+14:46:53   Upgrade: websocket
+14:46:53   Sec-WebSocket-Key: 8K1IJbqhLVUVfsPv3A1RGg==
+14:46:53   Sec-WebSocket-Version: 13
+14:46:53   -> 401, closed
+14:46:56 conn from 56250: 438 bytes in 0.00s
+14:46:56   GET /studio HTTP/1.1
+14:46:56   (… identical …)
+14:46:56   -> 401, closed

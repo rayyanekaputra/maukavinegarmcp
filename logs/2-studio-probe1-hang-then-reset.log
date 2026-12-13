@@ -1,0 +1,4 @@
+# studio log, probe 1: bridge became host ~06:34:20; studio's ws 22 hangs until the bridge exits, then recovers
+2026-12-13T06:34:18.218Z,69.218025,0154,6 [DFLog::WebSocketTraceError] ws: 21 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:34:46.791Z,97.791443,0128,6 [DFLog::WebSocketTraceError] ws: 22 url: http://localhost:13469/studio error: Failed ws recv upgrade - err: 56 "Error", curlErrBuf: "Recv failure: Connection reset by peer."
+2026-12-13T06:34:49.817Z,100.817253,0150,6 [DFLog::WebSocketTraceError] ws: 23 url: http://localhost:13469/studio error: HttpError: ConnectFail

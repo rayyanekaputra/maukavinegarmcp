@@ -1,0 +1,7 @@
+# studio log, probe 2: same, then main thread hang; log ends here (vinegar frozen, flatpak kill needed)
+2026-12-13T06:36:06.528Z,177.528854,0150,6 [DFLog::WebSocketTraceError] ws: 48 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:36:09.564Z,180.564590,015c,6 [DFLog::WebSocketTraceError] ws: 49 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T06:36:39.501Z,210.501526,0170,6,Warning [FLog::StudioHangMonitor] Hang In Progress. HangId: DDB74492-DABE-488B-9DE3-138DD1E0868F, ServiceId: MainThreadHangs, _mod_faulting_tid: 208, LastTimeAlive: Sun, 13 Dec 2026 06:36:37 GMT
+2026-12-13T06:36:40.000Z,211.000870,0244,6,Error [FLog::HangMonitor] Timeout while signaling onHangInProgress
+# (last line of the log file:)
+2026-12-13T06:36:40.000Z,211.000870,0244,6,Error [FLog::HangMonitor] Timeout while signaling onHangInProgress
