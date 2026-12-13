@@ -65,3 +65,43 @@ class StudioEnv(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NativeDetectTest(unittest.TestCase):
+    """detection must never execute vinegar: it's a gtk app and opens a window."""
+
+    def _native(self, root: Path, metainfo: str | None):
+        import os
+        from unittest import mock
+        bindir = root / "bin"
+        bindir.mkdir()
+        marker = root / "ran"
+        fake = bindir / "vinegar"
+        fake.write_text(f"#!/bin/sh\ntouch {marker}\necho 9.9.9\n")
+        fake.chmod(0o755)
+        if metainfo is not None:
+            (root / "share/metainfo").mkdir(parents=True)
+            (root / "share/metainfo/org.vinegarhq.Vinegar.metainfo.xml").write_text(metainfo)
+        with mock.patch.dict(os.environ, {"PATH": str(bindir)}), \
+                mock.patch.object(detect, "_package_version", return_value=None):
+            found = detect._native_installs()
+        return found, marker
+
+    def test_never_runs_the_binary(self):
+        with TemporaryDirectory() as t:
+            found, marker = self._native(Path(t), None)
+            self.assertFalse(marker.exists(), "detection executed vinegar")
+            self.assertEqual([i.app for i in found], ["vinegar"])
+
+    def test_version_from_metainfo(self):
+        xml = ('<component><releases><release version="1.9.4" date="2026-06-24"/>'
+               '<release version="1.9.3"/></releases></component>')
+        with TemporaryDirectory() as t:
+            found, marker = self._native(Path(t), xml)
+            self.assertFalse(marker.exists())
+            self.assertEqual(found[0].version, "1.9.4")
+            self.assertEqual(found[0].kind, "native")
+
+    def test_bad_metainfo_is_unknown(self):
+        with TemporaryDirectory() as t:
+            self.assertIsNone(detect._metainfo_version(Path(t) / "bin/vinegar", "org.nope.Nope"))

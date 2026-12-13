@@ -38,6 +38,7 @@ studio ──ws://localhost:13469/studio──▶ host (StudioMCP.exe) ◀──
 
 - **only vinegar's bundled wine** (`kombucha`), never system wine: another wine version can upgrade or break the studio prefix.
 - **never write** inside the wine prefix or vinegar's data dir. read only.
+- **never execute vinegar or sober** to detect them: they are gui apps, and even `vinegar version` / `--version` opens a window. detection only reads files (native version: `<prefix>/share/metainfo/org.vinegarhq.Vinegar.metainfo.xml`, newest `<release>`).
 - **stdout belongs to the mcp stream** in `serve`. everything else goes to stderr.
 - client configs: show the diff, back up (`*.bak`, never overwriting an older backup), and leave jsonc (comments) alone: show a snippet instead.
 - the newest `versions/version-*/StudioMCP.exe` is picked by **mtime**; the folder names are hashes.
@@ -138,6 +139,7 @@ logs/           redacted freeze logs + draft upstream comment (vinegar#1013)
 
 ## known gotchas
 
+- `claude mcp list` / `get` health-check every server by **starting** it: each runs `serve` (and so detection plus a real bridge). until 2026-12-13 detection ran `vinegar version` and `--version`, so every check opened vinegar twice (seen with the native build).
 - **a running bridge can freeze studio.** with studio open, starting one bridge (or pressing studio's mcp button while one runs) left studio's main thread hung and vinegar frozen; force quit needed. see "the freeze" below. don't run `serve` against an open studio you care about. a claude code session with roblox-studio registered starts a bridge by itself.
 - `ws_client … connection refused` from `StudioMCP.exe` means no host was on 13469 *yet*; that copy then becomes the host. `timed out waiting for tools to become available` (~10 s) plus `tools/list` = `[]` means no studio finished connecting to the host.
 - `RUST_LOG` does nothing for `StudioMCP.exe`; it only prints warnings.
@@ -151,7 +153,7 @@ logs/           redacted freeze logs + draft upstream comment (vinegar#1013)
 
 ## status (2026-12-13)
 
-done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (25 passing), bridge cleanup (`bridges --kill`, tui `x`, tree stop, die-with-parent).
+done and committed: detection, status, clients, connect / disconnect, serve proxy, stats, uninstall, textual tui, unittest suite (28 passing), bridge cleanup (`bridges --kill`, tui `x`, tree stop, die-with-parent).
 
 verified on this machine (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
 - the bridge answers `initialize` through `flatpak run` with studio closed; stdout is clean json

@@ -1,7 +1,8 @@
 """detect vinegar / sober installs and the roblox studio mcp bridge.
 
 everything here is read-only: we look at the vinegar data dir and prefix,
-never write to them.
+never write to them. and we never execute vinegar or sober themselves:
+they are gui apps, so running them (even with `--version`) opens a window.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import glob
 import os
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -124,6 +126,26 @@ def _package_version(pkg: str) -> tuple[str, str] | None:
     return None
 
 
+def _metainfo_version(binpath: Path, app_id: str) -> str | None:
+    """newest <release version=…> from the app's metainfo xml, or none.
+
+    looks next to the binary first (<prefix>/bin → <prefix>/share/metainfo,
+    so /usr/local builds work), then /usr/share/metainfo.
+    """
+    dirs = [binpath.resolve().parent.parent / "share/metainfo", Path("/usr/share/metainfo")]
+    for d in dict.fromkeys(dirs):
+        for name in (f"{app_id}.metainfo.xml", f"{app_id}.appdata.xml"):
+            try:
+                root = ET.parse(d / name).getroot()
+            except (OSError, ET.ParseError):
+                continue
+            # releases are listed newest first
+            rel = root.find("releases/release")
+            if rel is not None and rel.get("version"):
+                return rel.get("version")
+    return None
+
+
 def _native_installs() -> list[Install]:
     found = []
     for app, meta in APPS.items():
@@ -136,9 +158,10 @@ def _native_installs() -> list[Install]:
             continue
         kind = f"native ({pkg[0]})" if pkg else "native"
         version = pkg[1] if pkg else None
+        # never run the binary to ask its version: vinegar is a gtk app, and
+        # `vinegar version` / `--version` open its window. read the file instead.
         if not version and binpath:
-            out = _run([binpath, "version"]) or _run([binpath, "--version"])
-            version = out.strip().split()[-1] if out and out.strip() else None
+            version = _metainfo_version(Path(binpath), meta["flatpak"])
         data = HOME / ".local/share" / app
         found.append(Install(app, kind, version, binpath or meta["pkg"], data))
     return found
