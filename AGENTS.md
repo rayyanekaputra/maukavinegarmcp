@@ -189,7 +189,7 @@ what changed vs the flatpak failures, one of which is the fix:
 3. **vinegar commits after 1.9.4** (22, none about networking: webview2 angle / `--in-process-gpu`, dxvk 3.1/3.2, kombucha update checks, `exec <prog>`, dpi). unlikely.
 3. ~~order~~: **ruled out** 2026-12-13: studio first, then the bridge, works on native too (and stopping / restarting the bridge with studio open).
 
-draft upstream update: `logs/issue-update-native.md` (not posted yet).
+draft upstream update: `logs/issue-update-short.md` (one paragraph) or `logs/issue-update-native.md` (long, with logs). not posted yet.
 
 **flatpak summary (unchanged):** roblox studio (mcp toggle on) connects to the `StudioMCP.exe` host on 13469, gets the websocket upgrade reply (`101`), and never finishes reading it. its main thread hangs → vinegar frozen (`flatpak kill`). one bridge + one studio is enough. the host and studio's request are both fine. lead: studio's websocket client (`WinInet` user agent, curl in its log) under wine. **posted upstream**: [vinegar#1013 comment](https://github.com/vinegarhq/vinegar/issues/1013#issuecomment-7668850983), text in `logs/issue.md`, evidence in `logs/` (see `logs/README.md`).
 
