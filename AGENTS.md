@@ -178,6 +178,9 @@ why the host doesn't answer, candidates:
 - **c. busy host**: the host is still starting (fast flags / telemetry fetch, "fast flags did not load in time") and doesn't serve yet.
 - **d. route/protocol**: studio's request (path `/studio`, headers, version) doesn't match what this host expects.
 
+### upstream
+[vinegarhq/vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013) (opened 2026-12-12, open, "backlog"): same versions (vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482cbb4ba4), same launch (`flatpak run --command=…/kombucha/bin/wine` + `WINEPREFIX`), client google antigravity. same symptoms: `initialize` ok, 0 tools, refreshing the server with studio open freezes vinegar. studio's status bar there: "mcp is enabled and accepting connections. no clients connected." reporter suspects a second flatpak sandbox on the same prefix (our candidate e). maintainer sewnie couldn't reproduce ("had working mcp"), asked about resource usage. no root cause yet. user plans to write up our findings there.
+
 ### validation results (2026-12-13, studio closed)
 - **phase 1 ✓** one bridge gets `connection refused`, becomes host, binds `127.0.0.1:13469` in ~1 s. `auth.token` is not rewritten.
 - **phase 2 ✓ host answers instantly**: `GET /` and ws `/studio` without a token → `401` (logged as `[AUTH] rejected … reason=no_auth_header`); ws `/studio` with `Authorization: Bearer <auth.token>` → `101`, then the host at once sends studio a json-rpc `initialize` frame. two `/studio` connections at once both get `101`. → **b (wine) and c (busy host) ruled out** as general causes.
