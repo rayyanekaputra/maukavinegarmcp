@@ -8,7 +8,7 @@ redacted excerpts from the studio mcp freeze investigation (2026-12-13), for [vi
 - **StudioMCP.exe stderr** (files 4-5): the bridge / host prints rust tracing warnings to stderr. started with `flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio`, where `<data>` is `~/.var/app/org.vinegarhq.Vinegar/data/vinegar`; probe 1 through `maukavinegarmcp serve`, which runs the same command. the wineserver assertion in file 5 is from the same stderr, as the sandbox exited.
 - **python scripts** (files 5-6): small stdlib scripts, one sending http / websocket upgrade requests to `127.0.0.1:13469`, one listening on `127.0.0.1:13469` in place of StudioMCP.exe and printing what studio sends. the auth token (`%LOCALAPPDATA%\Roblox\StudioMCP\auth.token`) is only compared, never printed.
 
-- **native build** (file 9): vinegar built from source (`v1.9.4-22-ga8b04c2`, `/usr/bin/vinegar`), data in `~/.local/share/vinegar`. studio logs, StudioMCP.exe stderr and the mcp client's (claude code) log, plus `ss` / `pgrep`.
+- **native build** (files 9-10): vinegar built from source (`v1.9.4-22-ga8b04c2`, `/usr/bin/vinegar`), data in `~/.local/share/vinegar`. studio logs, StudioMCP.exe stderr and the mcp client's (claude code) log, plus `ss` / `pgrep`.
 - **stock tools** (files 7-8): `curl` 8.18 (native `ws://`) and openbsd `nc`, so anyone can redo files 5 and 6 without the python scripts.
 
 each file's first line names its source.
@@ -26,6 +26,7 @@ setup for files 1-8: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio vers
 | `7-stock-tools-curl-nc.log` | files 5 and 6 reproduced with stock tools: `curl ws://` against the host (401 / initialize frame), `nc` answering 401 and printing the request |
 | `8-studio-reaches-nc-text-reply.log` | studio open: studio reaches `nc` on 13469 (plain-text reply, no fake http status), its request, and its log: `connection closed during ws upgrade`, retry, no hang |
 | `9-native-build-works.log` | native build: the host and studio share one wineserver; six studios connect on the first try, no hang; three tool calls answer in 49-78 ms |
+| `10-native-studio-first.log` | native build, studio opened first: `ConnectFail` until a bridge starts, then studio joins; the bridge stopped and restarted three times with studio open, clean closes, tool calls answer, no hang |
 | `issue-update-native.md` | draft follow-up comment for vinegar#1013 (native build works). **not posted yet** |
 | `issue.md` | the comment as posted on [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013#issuecomment-7668850983) (2026-12-13) |
 | `issue-1013-comment.md` | early draft, superseded by `issue.md` |

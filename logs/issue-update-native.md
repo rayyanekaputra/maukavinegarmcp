@@ -18,9 +18,9 @@ WINEPREFIX=$D/prefixes/studio WINEDEBUG=-all \
   $D/kombucha/bin/wine \
   $D/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
 ```
-it becomes the host (`WS host connection error: … Connection refused` is its only startup line, same as before). then i opened studio with the mcp toggle on.
+it becomes the host (`WS host connection error: … Connection refused` is its only startup line, same as before). i tried both orders: bridge first then studio, and studio first then the bridge.
 
-three tool calls from the client, studio open, all answered:
+three tool calls from the client, studio open, all answered (first run, bridge first):
 ```
 09:30:34.280 Calling MCP tool: list_roblox_studios
 09:30:34.358 Tool 'list_roblox_studios' completed successfully in 78ms
@@ -53,6 +53,13 @@ on the flatpak, each `flatpak run` gets its own private `/tmp`, so the `StudioMC
 
 1. **one vs two wineservers** (my top suspect, above)
 2. **the 22 commits after 1.9.4** (none look network-related to me: webview2 angle / `--in-process-gpu`, dxvk, kombucha update checks, `exec`, dpi)
-3. **order**: this time the host was already running before studio opened. every freeze was studio open first, then the bridge. i haven't tried studio-first on the native build yet.
 
-if it's 1, flatpak users would need the bridge to run inside studio's sandbox (`flatpak enter`), or vinegar to start it, so both share one wineserver. i'll test studio-first and `flatpak enter` next and report back.
+not the order: studio first works too. studio open with the mcp toggle on, `ConnectFail` every 3 s, then i started the bridge (three times, one mcp session each). each time studio joined on its next try, the tools answered, and when the session ended studio closed cleanly and went back to `ConnectFail` until the next one:
+```
+2026-12-13T09:45:04.960Z ws: 4 HttpError: ConnectFail
+                                       <- bridge starts, studio joins
+2026-12-13T09:45:09.293Z ws: 5 Failed ws recv - err: 0 "No error", curlErrBuf: ""   <- bridge stopped: clean close
+2026-12-13T09:45:12.327Z ws: 6 HttpError: ConnectFail
+```
+
+if it's 1, flatpak users would need the bridge to run inside studio's sandbox (`flatpak enter`), or vinegar to start it, so both share one wineserver. i'll test `flatpak enter` next and report back.

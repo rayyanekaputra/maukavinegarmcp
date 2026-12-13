@@ -159,7 +159,9 @@ done and committed: detection, status, clients, connect / disconnect, serve prox
 **this machine moved to a native vinegar build on 2026-12-13**: built from source at `~/.local/opt/vinegar` (`v1.9.4-22-ga8b04c2`), installed as `/usr/bin/vinegar` (no package manager owns it), data in `~/.local/share/vinegar`. detection reads its version (`1.9.4`) from `/usr/share/metainfo/org.vinegarhq.Vinegar.metainfo.xml`. the flatpak is no longer what's detected; the facts below that mention `flatpak run` are from the flatpak days.
 
 verified with the native build (2026-12-13, studio version-1c723b482cbb4ba4, kombucha 20261129140919):
+- detection never runs vinegar any more; `status`, the tui and claude code's health checks open nothing.
 - **mcp works with studio open**: `list_roblox_studios`, `get_studio_state`, `search_game_tree` from claude code through `maukavinegarmcp serve`, 47–78 ms each, recorded in stats. no hang.
+- **studio first works too** (09:44–09:46): studio open with `ConnectFail` every 3 s, then three claude code sessions start and stop the bridge; studio joins each new host on its next knock, closes cleanly (`Failed ws recv - err: 0 "No error"`) when one stops, tool calls answer in 51–92 ms. start order is ruled out (`logs/10`).
 - `status` opens nothing and takes ~0.2 s.
 
 verified earlier (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak):
@@ -177,10 +179,12 @@ verified earlier (vinegar 1.9.4 flatpak, sober 1.8.0 flatpak):
 - 09:29:43 another studio starts, connects within ~6 s. 09:30:34–40 three tool calls answer in 47–78 ms.
 - `ss -ltnp` shows 13469 held by `StudioMCP.exe` **and studio's own wineserver** (`kombucha/bin/wineserver --persistent=6`, pid 9222): one wineserver for studio and the bridge. `pgrep wineserver` lists exactly one.
 
-what changed vs the flatpak failures, any of which could be the fix:
+**studio first (09:44–09:46) works as well**: studio opened with no host (`ConnectFail` ×4), then claude code sessions started and stopped the bridge three times; studio joined each host within one 3 s retry, closed cleanly on each stop, and three tool calls answered in 51–92 ms. no hang (`logs/10`).
+
+what changed vs the flatpak failures, one of which is the fix:
 1. **one wineserver**: no sandbox, so the bridge joins studio's wineserver. under flatpak each `flatpak run` had a private `/tmp` and started a second wineserver on the same prefix (see side findings). top suspect.
 2. **vinegar commits after 1.9.4** (22, none about networking: webview2 angle / `--in-process-gpu`, dxvk 3.1/3.2, kombucha update checks, `exec <prog>`, dpi).
-3. **order**: every native success had the host up **before** studio started. every flatpak freeze had studio open first, then the bridge. **not yet tested on native: studio open first, then a bridge.**
+3. ~~order~~: **ruled out** 2026-12-13: studio first, then the bridge, works on native too (and stopping / restarting the bridge with studio open).
 
 draft upstream update: `logs/issue-update-native.md` (not posted yet).
 
@@ -209,7 +213,6 @@ draft upstream update: `logs/issue-update-native.md` (not posted yet).
 [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013) (opened 2026-12-12, "backlog"): same versions, same launch, client antigravity, same symptoms. maintainer sewnie couldn't reproduce ("had working mcp"). we asked how they start `StudioMCP.exe`. **watch for a reply.**
 
 ### next (only with the user's ok: can freeze studio)
-- **native, studio first**: studio open (nothing unsaved), then start a bridge. tells order apart from the wineserver / build difference.
 - **flatpak, one wineserver**: a bridge via `flatpak enter <studio's sandbox pid>` so it shares studio's wineserver. if that works, the second wineserver is the cause.
 - **phase 4b**: a stand-in on 13469 replying `101` alone, then `101` + frame in one write, then `101` and the frame 1 s later, to see which part studio chokes on. one studio, nothing unsaved, 10 s kill switch.
 - optionally the host with `WINEDEBUG=+winsock` (stderr only).
@@ -222,7 +225,7 @@ draft upstream update: `logs/issue-update-native.md` (not posted yet).
 ## open items
 
 open, in order:
-1. **the freeze**: works on the native build. post the update (`logs/issue-update-native.md`) to vinegar#1013 once the user ok's it; then the "studio first" native test. flatpak still freezes.
+1. **the freeze**: works on the native build in both orders. post the update (`logs/issue-update-native.md`) to vinegar#1013 once the user ok's it. flatpak still freezes; next there: `flatpak enter` (one wineserver).
 2. **warn while studio is open**: only for flatpak installs now (amber, tui and `serve` stderr).
 3. `connect` bugs: claude code `connect` fails when `roblox-studio` already exists (remove first, or say so); the `apply (y/n, default y)` prompt does nothing on empty stdin, silently.
 4. `bridges`: match argv[0] only (it lists the caller's shell as an orphan).
@@ -230,7 +233,7 @@ open, in order:
 6. clear the test sessions (`proxytest`, `killtest` ×2, and the probes of 2026-12-13) from `~/.local/state/maukavinegarmcp/stats.db`; ask first.
 7. claude code's `roblox-studio` entry runs the dev copy (`uv run --project … serve`); re-`connect` to point it at `~/.local/bin/maukavinegarmcp serve`.
 
-note: claude code is registered (user scope, as `roblox-studio`). a new claude code session starts the bridge on its own. on the native build that's fine with studio open; on flatpak it can freeze studio.
+note: claude code is registered (user scope, as `roblox-studio`). a new claude code session starts the bridge on its own, and ending it stops the bridge. on the native build that's fine with studio open (studio rejoins the next host by itself); on flatpak it can freeze studio.
 
 ## backlog
 

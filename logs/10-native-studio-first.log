@@ -1,0 +1,37 @@
+# source: native vinegar build (v1.9.4-22-ga8b04c2), 2026-12-13, times utc. studio opened FIRST,
+# then mcp client sessions (claude code) started and stopped the bridge three times with studio open.
+# studio log: 0.750.0.7502041_20261213T094446Z_Studio_10A02_last.log (websocket lines, shortened).
+# the bridge each time: WINEPREFIX=<data>/prefixes/studio <data>/kombucha/bin/wine <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
+
+## studio's websocket attempts (every ~3 s)
+2026-12-13T09:44:55.445Z ws: 1 HttpError: ConnectFail          <- studio open, no host yet
+2026-12-13T09:44:58.897Z ws: 2 HttpError: ConnectFail
+2026-12-13T09:45:01.927Z ws: 3 HttpError: ConnectFail
+2026-12-13T09:45:04.960Z ws: 4 HttpError: ConnectFail
+                                                               <- 09:45:05 bridge 1 starts (host); studio joins
+2026-12-13T09:45:09.293Z ws: 5 Failed ws recv - err: 0 "No error", curlErrBuf: ""   <- bridge 1 stopped 09:45:07: clean close
+2026-12-13T09:45:12.327Z ws: 6 HttpError: ConnectFail
+2026-12-13T09:45:15.358Z ws: 7 HttpError: ConnectFail
+2026-12-13T09:45:18.393Z ws: 8 HttpError: ConnectFail
+                                                               <- 09:45:18 bridge 2 starts; studio joins; tool calls below
+2026-12-13T09:46:03.877Z ws: 9 Failed ws recv - err: 0 "No error", curlErrBuf: ""   <- bridge 2 stopped 09:46:02: clean close
+2026-12-13T09:46:06.910Z ws: 10 HttpError: ConnectFail
+                                                               <- 09:46:07 bridge 3 starts; studio joins and stays connected
+no MainThreadHangs in the log.
+
+## the mcp client's log, bridge 2
+09:45:18.335 Successfully connected (transport: stdio) in 335ms
+09:45:24.683 Calling MCP tool: list_roblox_studios
+09:45:24.768 Tool 'list_roblox_studios' completed successfully in 85ms
+09:45:33.212 Calling MCP tool: get_studio_state
+09:45:33.213 Calling MCP tool: search_game_tree
+09:45:33.267 Tool 'get_studio_state' completed successfully in 54ms
+09:45:33.307 Tool 'search_game_tree' completed successfully in 94ms
+09:46:01.648 Sending SIGINT to MCP server process
+09:46:02.101 MCP server process exited cleanly
+
+## one wineserver again (during bridge 3)
+$ ss -ltnp | grep 13469
+LISTEN 0      128        127.0.0.1:13469      0.0.0.0:*    users:(("main",pid=31915,fd=92),("wineserver",pid=30218,fd=1644))
+$ pgrep -a wineserver
+30218 ~/.local/share/vinegar/kombucha/bin/wineserver --persistent=6
