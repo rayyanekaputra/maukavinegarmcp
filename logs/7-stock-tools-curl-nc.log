@@ -1,8 +1,15 @@
 # source: terminal output of stock tools on the linux side (curl 8.18.0, openbsd netcat 1.234), 2026-12-13 ~07:07 utc, plus the host's stderr.
 # reproduces files 5 and 6 without custom scripts.
 
-## A. host test, studio CLOSED. host = StudioMCP.exe --stdio started with the flatpak command in README.md (it becomes the host on 127.0.0.1:13469)
-## T=~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/StudioMCP/auth.token
+## A. host test, studio CLOSED. start the host in one terminal (it becomes the host on 127.0.0.1:13469):
+$ D=~/.var/app/org.vinegarhq.Vinegar/data/vinegar
+$ flatpak run --command=$D/kombucha/bin/wine \
+    --env=WINEPREFIX=$D/prefixes/studio --env=WINEDEBUG=-all \
+    org.vinegarhq.Vinegar \
+    $D/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio
+2026-12-13T07:07:02.426928Z  WARN studio_mcp_proxy::proxy_server::ws_client: WS host connection error: IO error: Connection refused. (os error 10061)
+# ↑ no host yet, so this one becomes the host. then, in a second terminal:
+$ T=~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/StudioMCP/auth.token
 
 $ curl -s -o /dev/null -w '%{http_code}\n' --max-time 3 ws://localhost:13469/studio
 401
