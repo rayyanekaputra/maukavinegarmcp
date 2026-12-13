@@ -1,0 +1,44 @@
+# source: terminal output of stock tools on the linux side (curl 8.18.0, openbsd netcat 1.234), 2026-12-13 ~07:07 utc, plus the host's stderr.
+# reproduces files 5 and 6 without custom scripts.
+
+## A. host test, studio CLOSED. host = StudioMCP.exe --stdio started with the flatpak command in README.md (it becomes the host on 127.0.0.1:13469)
+## T=~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/StudioMCP/auth.token
+
+$ curl -s -o /dev/null -w '%{http_code}\n' --max-time 3 ws://localhost:13469/studio
+401
+# host stderr:
+2026-12-13T07:07:02.847690Z  WARN studio_mcp_proxy::ws_server::server: [AUTH] Rejected WebSocket request: mode=enforce action=reject status=401 reason=no_auth_header
+
+$ curl -sN --max-time 3 -H "Authorization: Bearer $(cat $T)" ws://localhost:13469/studio
+{"type":"json_rpc","jsonrpc":"2.0","id":"init-d3f5d093-dc60-46cb-82f1-f8d11eac96a1","method":"initialize","params":{"capabilities":{"roots":{"listChanged":true}},"clientInfo":{"name":"StudioMCP","version":"1.0.0"},"protocolVersion":"2024-11-05"}}
+# → upgrade accepted (101), and the host immediately sends its initialize frame
+
+# the request curl sent (curl -v, token hidden):
+> GET /studio HTTP/1.1
+> Host: localhost:13469
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Upgrade: websocket
+> Sec-WebSocket-Version: 13
+> Sec-WebSocket-Key: UbKIjrpm8Pt8Rj3pViC4+A==
+> Authorization: Bearer <token>
+> Connection: Upgrade
+
+# note: hand-built upgrades (curl http:// with -H Upgrade/Connection/Sec-WebSocket-* headers) got 400 Bad Request from the host;
+# use curl's native ws:// mode.
+
+## B. nc as a stand-in for the host, answering 401 and printing the request.
+## checked here with curl playing studio (studio closed). with studio open and no StudioMCP.exe running,
+## the same command shows studio's request (see file 6 for what studio sends; it contains the real token, redact before sharing).
+
+$ printf 'HTTP/1.1 401 Unauthorized\r\ncontent-length: 0\r\nconnection: close\r\n\r\n' | nc -l -N 127.0.0.1 13469
+GET /studio HTTP/1.1
+Host: 127.0.0.1:13469
+User-Agent: curl/8.18.0
+Accept: */*
+Upgrade: websocket
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Authorization: Bearer test
+Connection: Upgrade
+# client side: got 401
