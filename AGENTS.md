@@ -192,6 +192,13 @@ remaining candidates: **a** (studio sends something odd, or no token, and it nev
 
 next: phase 4a, a python stand-in host on 13469 (no StudioMCP.exe) that logs exactly what studio sends and replies `401` → safe, no `101`, no freeze expected. then 4b: the stand-in replies `101` only, then `101` + a frame, to find which reply makes studio hang.
 
+### phase 4a result (2026-12-13, studio open, python stand-in on 13469 answering 401)
+- studio's request, every 3 s, identical: `GET /studio HTTP/1.1`, `Cache-Control: no-cache`, `Connection: Upgrade`, `User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)`, `Authorization: Bearer <token>` (**matches `auth.token`**), `traceparent`, `Host: localhost:13469`, `Upgrade: websocket`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`. 438 bytes, arrives instantly.
+- on `401` studio closes and retries 3 s later: no hang.
+- → **a ruled out**: the request is valid and passes the real host's auth (which only logs rejections, hence the silence). the real host answers it with `101` + an immediate `initialize` frame, and studio's "`Failed ws recv upgrade`" says studio never completed reading that reply. **d (studio's wininet websocket under wine mishandles the `101` / first frame) is the lead.**
+- wineservers: studio's wineserver lives in its flatpak's private mount ns (its `/tmp/.wine-1000` isn't visible outside), so each bridge `flatpak run` starts a **second wineserver on the same prefix**. bridge↔bridge across sandboxes works, so e is unlikely to cause the hang, but it's still a prefix risk.
+- next, 4b (can freeze studio): stand-in replies `101` alone, then `101` + frame in one write, then `101` and the frame 1 s later.
+
 ### validation plan
 see "validation plan" in the conversation of 2026-12-13, mirrored here:
 - phase 0, safety: studio closed for phases 1–3. phase 4 only with nothing unsaved, a 10 s kill switch, one bridge.
