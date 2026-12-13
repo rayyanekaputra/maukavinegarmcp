@@ -31,6 +31,19 @@ $ curl -sN --max-time 3 -H "Authorization: Bearer $(cat $T)" ws://localhost:1346
 > Authorization: Bearer <token>
 > Connection: Upgrade
 
+# the full exchange with curl -v (2026-12-13 07:33:59 utc, token hidden):
+$ curl -v -sN --max-time 3 -H "Authorization: Bearer $(cat $T)" ws://localhost:13469/studio
+< HTTP/1.1 101 Switching Protocols
+< connection: upgrade
+< upgrade: websocket
+< sec-websocket-accept: +haJ0EE0LuK2mBzYMxZxVhHoWXw=
+< date: Sun, 13 Dec 2026 07:33:59 GMT
+<
+{ [250 bytes data]
+{"type":"json_rpc","jsonrpc":"2.0","id":"init-7c7a2218-22d6-46cf-9b32-1ea8fc3a8cba","method":"initialize","params":{"capabilities":{"roots":{"listChanged":true}},"clientInfo":{"name":"StudioMCP","version":"1.0.0"},"protocolVersion":"2024-11-05"}}
+* Operation timed out after 3002 milliseconds with 250 bytes received
+# host stderr for this accepted request: nothing (the host logs only rejections)
+
 # note: hand-built upgrades (curl http:// with -H Upgrade/Connection/Sec-WebSocket-* headers) got 400 Bad Request from the host;
 # use curl's native ws:// mode.
 
