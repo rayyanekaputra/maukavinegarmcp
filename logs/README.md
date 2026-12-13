@@ -24,7 +24,7 @@ setup: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482c
 | `6-studio-request-standin.log` | studio's exact `/studio` request, logged by a python stand-in answering 401, plus studio's log reading those 401s fine |
 | `7-stock-tools-curl-nc.log` | files 5 and 6 reproduced with stock tools: `curl ws://` against the host (401 / initialize frame), `nc` answering 401 and printing the request |
 | `8-studio-reaches-nc-text-reply.log` | studio open: studio reaches `nc` on 13469 (plain-text reply, no fake http status), its request, and its log: `connection closed during ws upgrade`, retry, no hang |
-| `issue.md` | final issue text (user's wording, facts fixed) |
-| `issue-1013-comment.md` | draft comment for the upstream issue |
+| `issue.md` | the comment as posted on [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013#issuecomment-7668850983) (2026-12-13) |
+| `issue-1013-comment.md` | early draft, superseded by `issue.md` |
 
 see "the freeze" in `AGENTS.md` for the full story.
