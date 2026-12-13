@@ -22,3 +22,28 @@ Sec-WebSocket-Version: 13
 # ws: 6 = before nc started: ConnectFail
 # ws: 7 = our nc: studio got our text, logged 'connection closed during ws upgrade', no hang
 # ws: 8 = 3 s later, nc gone: ConnectFail, as usual
+
+
+## same test, both directions shown (2026-12-13 08:07 utc). tee copies our outgoing text to the terminal (>>),
+## sed marks what studio sent (<<). note: '>>' prints first only because tee shows it at once; nc actually sends it after studio connects.
+$ printf 'TEST CONNECTION: roblox studio reached our nc on port 13469\n' \
+ | tee >(sed 's/^/>> to studio:   /' >&2) \
+ | nc -l -N 127.0.0.1 13469 \
+ | sed 's/^/<< from studio: /'
+>> to studio:   TEST CONNECTION: roblox studio reached our nc on port 13469
+<< from studio: GET /studio HTTP/1.1
+<< from studio: Cache-Control: no-cache
+<< from studio: Connection: Upgrade
+<< from studio: User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
+<< from studio: authorization: Bearer <token>
+<< from studio: Host: localhost:13469
+<< from studio: Upgrade: websocket
+<< from studio: Sec-WebSocket-Key: 57Jp/FYnAaPk9OZq4dFbcQ==
+<< from studio: Sec-WebSocket-Version: 13
+<< from studio: 
+# (token replaced, traceparent dropped)
+
+# studio's log:
+2026-12-13T08:07:56.584Z,238.584091,0150,6 [DFLog::WebSocketTraceError] ws: 77 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:07:59.618Z,241.618256,0128,6 [DFLog::WebSocketTraceError] ws: 78 url: http://localhost:13469/studio error: Connection closed during ws upgrade
+2026-12-13T08:08:02.650Z,244.650391,0158,6 [DFLog::WebSocketTraceError] ws: 79 url: http://localhost:13469/studio error: HttpError: ConnectFail

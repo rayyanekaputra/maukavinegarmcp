@@ -59,27 +59,34 @@ in the first terminal (`StudioMCP.exe`) you'll see: **nothing**. the host only l
 
 **now that we know the StudioMCP.exe IS FINE, it accepts our auth.token. lets test roblox studio now: kill the reprod flatpak run first (and close any mcp client that has it configured), open roblox studio with the mcp toggle on, then run:**
 ```bash
-printf 'TEST CONNECTION: roblox studio reached our nc on port 13469\n' | nc -l -N 127.0.0.1 13469
+printf 'TEST CONNECTION: roblox studio reached our nc on port 13469\n' \
+ | tee >(sed 's/^/>> to studio:   /' >&2) \
+ | nc -l -N 127.0.0.1 13469 \
+ | sed 's/^/<< from studio: /'
 ```
-`nc` listens on 13469 in place of the host and prints what roblox studio sends. it answers with plain text (not http), so nothing can be mistaken for a roblox reply, and hangs up.
+`nc` listens on 13469 in place of the host. `>>` is the plain text we send to roblox studio (not http, so nothing can be mistaken for a roblox reply), `<<` is what roblox studio sends. then `nc` hangs up.
 
-roblox studio sends:
+output:
 ```
-GET /studio HTTP/1.1
-Cache-Control: no-cache
-Connection: Upgrade
-User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
-authorization: Bearer <same token as auth.token>
-Host: localhost:13469
-Upgrade: websocket
-Sec-WebSocket-Key: iTh6Lb28K/FzHPhPv8zw4Q==
-Sec-WebSocket-Version: 13
+>> to studio:   TEST CONNECTION: roblox studio reached our nc on port 13469
+<< from studio: GET /studio HTTP/1.1
+<< from studio: Cache-Control: no-cache
+<< from studio: Connection: Upgrade
+<< from studio: User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
+<< from studio: authorization: Bearer <token>
+<< from studio: Host: localhost:13469
+<< from studio: Upgrade: websocket
+<< from studio: Sec-WebSocket-Key: 57Jp/FYnAaPk9OZq4dFbcQ==
+<< from studio: Sec-WebSocket-Version: 13
+<< from studio: 
 ```
+(`>>` shows first only because `tee` prints it right away; `nc` sends it after roblox studio connects.)
+
 and the roblox studio log closes it and just retries 3 s later, no hang:
 ```
-2026-12-13T08:04:21.211Z,23.211889,015c,6 [DFLog::WebSocketTraceError] ws: 6 url: http://localhost:13469/studio error: HttpError: ConnectFail
-2026-12-13T08:04:24.243Z,26.243357,0128,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: Connection closed during ws upgrade
-2026-12-13T08:04:27.276Z,29.276295,0154,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:07:56.584Z,238.584091,0150,6 [DFLog::WebSocketTraceError] ws: 77 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:07:59.618Z,241.618256,0128,6 [DFLog::WebSocketTraceError] ws: 78 url: http://localhost:13469/studio error: Connection closed during ws upgrade
+2026-12-13T08:08:02.650Z,244.650391,0158,6 [DFLog::WebSocketTraceError] ws: 79 url: http://localhost:13469/studio error: HttpError: ConnectFail
 ```
 
 ###diagnose
