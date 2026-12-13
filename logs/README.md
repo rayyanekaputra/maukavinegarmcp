@@ -23,6 +23,7 @@ setup: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482c
 | `5-host-alone-studio-closed.log` | the host alone: `[AUTH]` 401s, 101 with the token, second bridge joins, wineserver async assertion |
 | `6-studio-request-standin.log` | studio's exact `/studio` request, logged by a python stand-in answering 401, plus studio's log reading those 401s fine |
 | `7-stock-tools-curl-nc.log` | files 5 and 6 reproduced with stock tools: `curl ws://` against the host (401 / initialize frame), `nc` answering 401 and printing the request |
+| `issue.md` | final issue text (user's wording, facts fixed) |
 | `issue-1013-comment.md` | draft comment for the upstream issue |
 
 see "the freeze" in `AGENTS.md` for the full story.
