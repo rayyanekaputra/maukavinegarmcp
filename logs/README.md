@@ -28,6 +28,7 @@ setup for files 1-8: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio vers
 | `9-native-build-works.log` | native build: the host and studio share one wineserver; six studios connect on the first try, no hang; three tool calls answer in 49-78 ms |
 | `10-native-studio-first.log` | native build, studio opened first: `ConnectFail` until a bridge starts, then studio joins; the bridge stopped and restarted three times with studio open, clean closes, tool calls answer, no hang |
 | `11-native-two-wineservers.log` | native build, studio open, then StudioMCP.exe in `bwrap` with a private `/tmp` (second wineserver on the prefix, like flatpak): studio joins, answers, clean close, no hang |
+| `issue-update-final.md` | **final** vinegar#1013 update: statements with logs, the `101` hang tied to the cause. not posted yet |
 | `issue-update-short.md` | one-paragraph version of the vinegar#1013 update. **not posted yet** |
 | `issue-update-native.md` | draft follow-up comment for vinegar#1013 (native build works). **not posted yet** |
 | `issue.md` | the comment as posted on [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013#issuecomment-7668850983) (2026-12-13) |
