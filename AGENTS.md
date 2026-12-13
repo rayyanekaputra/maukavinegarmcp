@@ -180,7 +180,7 @@ why the host doesn't answer, candidates:
 - **d. route/protocol**: studio's request (path `/studio`, headers, version) doesn't match what this host expects.
 
 ### upstream
-[vinegarhq/vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013) (opened 2026-12-12, open, "backlog"): same versions (vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482cbb4ba4), same launch (`flatpak run --command=…/kombucha/bin/wine` + `WINEPREFIX`), client google antigravity. same symptoms: `initialize` ok, 0 tools, refreshing the server with studio open freezes vinegar. studio's status bar there: "mcp is enabled and accepting connections. no clients connected." reporter suspects a second flatpak sandbox on the same prefix (our candidate e). maintainer sewnie couldn't reproduce ("had working mcp"), asked about resource usage. no root cause yet. user plans to write up our findings there.
+[vinegarhq/vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013) (opened 2026-12-12, open, "backlog"): same versions (vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482cbb4ba4), same launch (`flatpak run --command=…/kombucha/bin/wine` + `WINEPREFIX`), client google antigravity. same symptoms: `initialize` ok, 0 tools, refreshing the server with studio open freezes vinegar. studio's status bar there: "mcp is enabled and accepting connections. no clients connected." reporter suspects a second flatpak sandbox on the same prefix (our candidate e). maintainer sewnie couldn't reproduce ("had working mcp"), asked about resource usage. no root cause yet. our findings posted 2026-12-13: https://github.com/vinegarhq/vinegar/issues/1013#issuecomment-7668850983 (text in `logs/issue.md`). watch it for a maintainer reply.
 
 ### validation results (2026-12-13, studio closed)
 - **phase 1 ✓** one bridge gets `connection refused`, becomes host, binds `127.0.0.1:13469` in ~1 s. `auth.token` is not rewritten.
@@ -200,6 +200,7 @@ next: phase 4a, a python stand-in host on 13469 (no StudioMCP.exe) that logs exa
 - wineservers: studio's wineserver lives in its flatpak's private mount ns (its `/tmp/.wine-1000` isn't visible outside), so each bridge `flatpak run` starts a **second wineserver on the same prefix**. bridge↔bridge across sandboxes works, so e is unlikely to cause the hang, but it's still a prefix risk.
 - when the host's sandbox shut down (studio closed), its wineserver printed `server/process.c:723: process_destroy: Assertion 'list_empty( &process->asyncs )' failed`: pending async i/o at exit. possibly related to d (wine async socket handling).
 - redacted log excerpts and a draft comment for vinegar#1013 are in `logs/` (see `logs/README.md`).
+- studio open, `nc` on 13469 answering plain text: studio reaches it, logs `Connection closed during ws upgrade`, retries 3 s later, no hang (`logs/8`). a failed attempt never hangs studio; only the real host's `101` does.
 - next, 4b (can freeze studio): stand-in replies `101` alone, then `101` + frame in one write, then `101` and the frame 1 s later.
 
 ### validation plan
