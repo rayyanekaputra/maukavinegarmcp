@@ -57,32 +57,33 @@ and you should get a `101` and whole initialization frame like this:
 
 in the first terminal (`StudioMCP.exe`) you'll see: **nothing**. the host only logs rejected requests, so an accepted one is silent.
 
-then the roblox studio side (roblox studio open, mcp toggle on, **no** `StudioMCP.exe` running). answer its request with a `401` and print it:
+**now that we know the StudioMCP.exe IS FINE, it accepts our auth.token. lets test roblox studio now: kill the reprod flatpak run first (and close any mcp client that has it configured), open roblox studio with the mcp toggle on, then run:**
 ```bash
-printf 'HTTP/1.1 401 Unauthorized\r\ncontent-length: 0\r\nconnection: close\r\n\r\n' | nc -l -N 127.0.0.1 13469
+printf 'TEST CONNECTION: roblox studio reached our nc on port 13469\n' | nc -l -N 127.0.0.1 13469
 ```
+`nc` listens on 13469 in place of the host and prints what roblox studio sends. it answers with plain text (not http), so nothing can be mistaken for a roblox reply, and hangs up.
+
 roblox studio sends:
 ```
 GET /studio HTTP/1.1
 Cache-Control: no-cache
 Connection: Upgrade
 User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
-Authorization: Bearer <same token as auth.token>
+authorization: Bearer <same token as auth.token>
 Host: localhost:13469
 Upgrade: websocket
-Sec-WebSocket-Key: …
+Sec-WebSocket-Key: iTh6Lb28K/FzHPhPv8zw4Q==
 Sec-WebSocket-Version: 13
 ```
-and the roblox studio log reads the `401` fine and just retries:
+and the roblox studio log closes it and just retries 3 s later, no hang:
 ```
-2026-12-13T06:46:52.407Z,25.407589,0158,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: HttpError: ConnectFail
-2026-12-13T06:46:55.438Z,28.438391,0128,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: 401 Unauthorized
-2026-12-13T06:46:58.470Z,31.470274,0128,6 [DFLog::WebSocketTraceError] ws: 9 url: http://localhost:13469/studio error: 401 Unauthorized
-2026-12-13T06:47:25.768Z,58.768360,0158,6 [DFLog::WebSocketTraceError] ws: 18 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:04:21.211Z,23.211889,015c,6 [DFLog::WebSocketTraceError] ws: 6 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:04:24.243Z,26.243357,0128,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: Connection closed during ws upgrade
+2026-12-13T08:04:27.276Z,29.276295,0154,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: HttpError: ConnectFail
 ```
 
 ###diagnose
-the request is fine, the host is fine, and roblox studio can read normal replies. it only gets stuck reading the websocket upgrade (`101`) and blocks its main thread on it. looks like roblox studio's websocket client (`WinInet` in the user agent) under wine, not the mcp client or `StudioMCP.exe`
+the request is fine, the host is fine, and roblox studio handles a closed or failed attempt fine. it only gets stuck reading the websocket upgrade (`101`) and blocks its main thread on it. looks like roblox studio's websocket client (`WinInet` in the user agent) under wine, not the mcp client or `StudioMCP.exe`
 
 ---- additional logs to see
 

@@ -1,0 +1,24 @@
+# source: terminal output of openbsd nc listening on 127.0.0.1:13469 (studio open, mcp toggle on, no StudioMCP.exe running, no mcp client), 2026-12-13 08:04 utc,
+# plus studio's own log (~/.var/app/org.vinegarhq.Vinegar/data/vinegar/appdata/Roblox/logs/0.750.0.7502041_20261213T080358Z_Studio_A39A0_last.log, utc).
+# nc answers with plain text (not http), so nothing in it can be mistaken for a roblox reply.
+
+$ printf 'TEST CONNECTION: roblox studio reached our nc on port 13469\n' | nc -l -N 127.0.0.1 13469
+GET /studio HTTP/1.1
+Cache-Control: no-cache
+Connection: Upgrade
+User-Agent: RobloxStudio/WinInet RobloxApp/0.750.0.7502041 (GlobalDist; RobloxDirectDownload)
+authorization: Bearer <token, matches auth.token>
+Host: localhost:13469
+Upgrade: websocket
+Sec-WebSocket-Key: iTh6Lb28K/FzHPhPv8zw4Q==
+Sec-WebSocket-Version: 13
+
+# (traceparent line dropped)
+
+# studio's log for that knock and the next one:
+2026-12-13T08:04:21.211Z,23.211889,015c,6 [DFLog::WebSocketTraceError] ws: 6 url: http://localhost:13469/studio error: HttpError: ConnectFail
+2026-12-13T08:04:24.243Z,26.243357,0128,6 [DFLog::WebSocketTraceError] ws: 7 url: http://localhost:13469/studio error: Connection closed during ws upgrade
+2026-12-13T08:04:27.276Z,29.276295,0154,6 [DFLog::WebSocketTraceError] ws: 8 url: http://localhost:13469/studio error: HttpError: ConnectFail
+# ws: 6 = before nc started: ConnectFail
+# ws: 7 = our nc: studio got our text, logged 'connection closed during ws upgrade', no hang
+# ws: 8 = 3 s later, nc gone: ConnectFail, as usual

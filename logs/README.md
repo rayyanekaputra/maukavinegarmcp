@@ -8,7 +8,7 @@ redacted excerpts from the studio mcp freeze investigation (2026-12-13), for [vi
 - **StudioMCP.exe stderr** (files 4-5): the bridge / host prints rust tracing warnings to stderr. started with `flatpak run --die-with-parent --command=<data>/kombucha/bin/wine --env=WINEPREFIX=<data>/prefixes/studio --env=WINEDEBUG=-all org.vinegarhq.Vinegar <data>/versions/version-1c723b482cbb4ba4/StudioMCP.exe --stdio`, where `<data>` is `~/.var/app/org.vinegarhq.Vinegar/data/vinegar`; probe 1 through `maukavinegarmcp serve`, which runs the same command. the wineserver assertion in file 5 is from the same stderr, as the sandbox exited.
 - **python scripts** (files 5-6): small stdlib scripts, one sending http / websocket upgrade requests to `127.0.0.1:13469`, one listening on `127.0.0.1:13469` in place of StudioMCP.exe and printing what studio sends. the auth token (`%LOCALAPPDATA%\Roblox\StudioMCP\auth.token`) is only compared, never printed.
 
-- **stock tools** (file 7): `curl` 8.18 (native `ws://`) and openbsd `nc`, so anyone can redo files 5 and 6 without the python scripts.
+- **stock tools** (files 7-8): `curl` 8.18 (native `ws://`) and openbsd `nc`, so anyone can redo files 5 and 6 without the python scripts.
 
 each file's first line names its source.
 
@@ -23,6 +23,7 @@ setup: vinegar 1.9.4 flatpak, kombucha 20261129140919, studio version-1c723b482c
 | `5-host-alone-studio-closed.log` | the host alone: `[AUTH]` 401s, 101 with the token, second bridge joins, wineserver async assertion |
 | `6-studio-request-standin.log` | studio's exact `/studio` request, logged by a python stand-in answering 401, plus studio's log reading those 401s fine |
 | `7-stock-tools-curl-nc.log` | files 5 and 6 reproduced with stock tools: `curl ws://` against the host (401 / initialize frame), `nc` answering 401 and printing the request |
+| `8-studio-reaches-nc-text-reply.log` | studio open: studio reaches `nc` on 13469 (plain-text reply, no fake http status), its request, and its log: `connection closed during ws upgrade`, retry, no hang |
 | `issue.md` | final issue text (user's wording, facts fixed) |
 | `issue-1013-comment.md` | draft comment for the upstream issue |
 
