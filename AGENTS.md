@@ -62,6 +62,7 @@ uv run maukavinegarmcp bridges [--kill]                   # list StudioMCP.exe b
 uv run maukavinegarmcp locate vinegar <dir>               # custom install
 uv run maukavinegarmcp uninstall [--dry-run] [--keep-stats]
 uv run python -m unittest discover -s . -p 'test_*.py'    # tests
+bash docs/demo-home.sh [connected] && vhs docs/<demo>.tape  # re-record a demo, 15 s max each
 ```
 
 ## style rules
@@ -125,6 +126,7 @@ src/maukavinegarmcp/
   assets/       art.txt
   widgets/      side, style, health box, clients list, sessions, connect screen, popups, clipboard
 tests/          unittest; fake_bridge.py stands in for StudioMCP.exe
+docs/           vhs demos: demo.tape (overview), demo-connect.tape, demo-disconnect.tape, shared demo-settings.tape (kitty palette, iosevka term), demo-home.sh (sandbox HOME)
 logs/           redacted freeze logs + draft upstream comment (vinegar#1013)
 ```
 
@@ -136,6 +138,13 @@ logs/           redacted freeze logs + draft upstream comment (vinegar#1013)
 - for every change, say how to test it by hand.
 - before saying something works, run it: unit tests, plus the real tui (pilot) and the real bridge.
 - commit each change with a clear message.
+
+## demos
+
+- three gifs, **15 s max each**, embedded in the readme.
+- recorded in a throwaway HOME (`/tmp/maukavinegarmcp-demo`, built by `docs/demo-home.sh`) so connect / disconnect never touch the real client configs. vinegar's data is symlinked in. `demo-disconnect` needs `demo-home.sh connected`.
+- `TEXTUAL_THEME=textual-ansi` makes the tui use the terminal's (kitty) palette; status colors in `widgets/style.py` stay hard-coded.
+- the connect gif shows `/home/moke/...` paths. record from a session without claude code running, or the footer shows `x kill bridges`.
 
 ## known gotchas
 
@@ -239,6 +248,7 @@ note: claude code is registered (user scope, as `roblox-studio`, running `~/.loc
 - detect whether studio's mcp is on (studio is a client: watch its log for `13469` attempts, or whether anything connects to the host)
 - per-client scope display for claude code (`claude mcp get` output)
 - cline / vs code insiders / vscodium config paths
+- hermes and opencode as mcp clients (detect + connect)
 - other distros' vinegar packages (flatpak and a source build tested)
 - small bugs found in the flatpak days, never hit on the native build:
   - `connect` claude code fails when `roblox-studio` already exists (remove first, or say so). `disconnect` first.

@@ -105,7 +105,7 @@ python + textual, nothing else at runtime. see [AGENTS.md](AGENTS.md) for the fu
 
 ## not yet
 
-the flatpak freeze, other distros' vinegar packages (flatpak and a source build are what's tested), knowing whether studio's mcp toggle is on, cline / vscodium config paths.
+the flatpak freeze, other distros' vinegar packages (flatpak and a source build are what's tested), knowing whether studio's mcp toggle is on, cline / vscodium config paths, hermes and opencode as clients.
 
 ---
 
