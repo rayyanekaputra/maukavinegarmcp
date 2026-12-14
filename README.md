@@ -4,13 +4,12 @@
 
 roblox studio has a built-in mcp server, so claude code, codex, gemini cli, antigravity, cursor, zed and friends can poke at your place, read scripts, run luau. on windows it just works. on linux studio runs through [vinegar](https://vinegarhq.org) (wine), and nothing is wired up. maukavinegarmcp wires it up.
 
-## heads up: flatpak vinegar
-
-**mcp is currently broken on the flatpak build of vinegar.** with studio open, starting the bridge (or pressing studio's mcp button while one runs) can hang studio's main thread and freeze vinegar. you'll need to force quit. save your place first if you want to try anyway.
-
-the same vinegar, same wine and same studio version **work fine on a native build** (vinegar built from source, or your distro's package). so the problem looks like it's somewhere in the flatpak sandbox around studio, not in mcp itself. it's tracked upstream in [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013).
-
-so for now: use a native vinegar if you want mcp.
+> [!WARNING]
+> **mcp is currently broken on the flatpak build of vinegar.** with studio open, starting the bridge (or pressing studio's mcp button while one runs) can hang studio's main thread and freeze vinegar. you'll need to force quit. save your place first if you want to try anyway.
+>
+> the same vinegar, same wine and same studio version **work fine on a native build** (vinegar built from source, or your distro's package). so the problem looks like it's somewhere in the flatpak sandbox around studio, not in mcp itself. it's tracked upstream in [vinegar#1013](https://github.com/vinegarhq/vinegar/issues/1013).
+>
+> so for now: use a native vinegar if you want mcp.
 
 ## why
 
