@@ -11,24 +11,21 @@ roblox studio has a built-in mcp server, so claude code, codex, gemini cli, anti
 >
 > so for now: use a native vinegar if you want mcp.
 
-## why
+## about the project
 
-studio ships a little `StudioMCP.exe` next to itself. your ai client talks to it over stdio, and studio knocks on it over a local websocket. on windows studio points your client at `mcp.bat`, which starts that exe. on linux there's no `mcp.bat` you can run, so the client has nothing to start.
-
-maukavinegarmcp finds your vinegar install, finds the exe, and runs it with **vinegar's own wine** (never your system wine, that can mess up the studio prefix). your client just runs `maukavinegarmcp serve`.
+setting up an mcp with no reversible step is just annoying to do. let alone linux with vinegar in wine because you cant track what client is connected and configured. `maukavinegarmcp` deals with that by managing "bridge" or so called `StudioMCP.exe` inside vinegar's studio install.
 
 ```
 client ──stdio──▶ maukavinegarmcp serve ──stdio──▶ StudioMCP.exe (vinegar's wine) ◀──websocket── roblox studio
 ```
 
-closing your client stops only the bridge. studio keeps running.
-
-## what you get
+the bridge runs with **vinegar's own wine**, never your system wine (that can mess up the studio prefix). closing your client stops only the bridge. studio keeps running.
 
 - **detection:** vinegar and sober from flatpak, native packages (pacman, dpkg, rpm), appimage, or a folder you point at. nothing gets launched to find them.
 - **health:** studio version, vinegar's wine (kombucha), the prefix, `StudioMCP.exe`, whether studio is open.
 - **clients:** finds claude code, claude desktop, codex, gemini cli, antigravity, cursor, windsurf, vs code, cline and zed.
 - **connect:** writes the client's config for you. you see the diff first, and the old config gets a `.bak`. configs with comments (zed) are left alone, you get a snippet to paste instead.
+- **disconnect / uninstall:** every step can be undone.
 - **stats:** sessions, time used, tool calls per tool, errors, live sessions with a breathing red dot.
 - **bridge cleanup:** **x** in the tui (or `bridges --kill`) stops leftover `StudioMCP.exe` processes.
 
