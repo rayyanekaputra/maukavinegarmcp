@@ -231,9 +231,8 @@ open, in order:
 1. **the freeze**: works on the native build in both orders, and with two wineservers. cause narrowed to the flatpak sandbox / runtime around studio (or, unlikely, the 22 commits). post the update (`logs/issue-update-final.md`) to vinegar#1013 once the user ok's it.
 2. **warn while studio is open**: only for flatpak installs now (amber, tui and `serve` stderr).
 3. clear the test sessions (`proxytest`, `killtest` ×2, and the probes of 2026-12-13) from `~/.local/state/maukavinegarmcp/stats.db`; ask first.
-4. claude code's `roblox-studio` entry runs the dev copy (`uv run --project … serve`); re-`connect` to point it at `~/.local/bin/maukavinegarmcp serve`.
 
-note: claude code is registered (user scope, as `roblox-studio`). a new claude code session starts the bridge on its own, and ending it stops the bridge. on the native build that's fine with studio open (studio rejoins the next host by itself); on flatpak it can freeze studio.
+note: claude code is registered (user scope, as `roblox-studio`, running `~/.local/bin/maukavinegarmcp serve` since 2026-12-14; after code changes: `uv tool install . --reinstall`). a new claude code session starts the bridge on its own, and ending it stops the bridge. on the native build that's fine with studio open (studio rejoins the next host by itself); on flatpak it can freeze studio.
 
 ## backlog
 
@@ -242,7 +241,7 @@ note: claude code is registered (user scope, as `roblox-studio`). a new claude c
 - cline / vs code insiders / vscodium config paths
 - other distros' vinegar packages (flatpak and a source build tested)
 - small bugs found in the flatpak days, never hit on the native build:
-  - `connect` claude code fails when `roblox-studio` already exists (remove first, or say so). re-`connect`ing (open item 4) will hit it.
+  - `connect` claude code fails when `roblox-studio` already exists (remove first, or say so). `disconnect` first.
   - the `apply (y/n, default y)` prompt does nothing on empty stdin, silently.
   - `bridges`: match argv[0] only (it lists the caller's shell as an orphan; `--kill` could hit it).
   - test uninstall's `claude mcp remove` path.
