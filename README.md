@@ -4,6 +4,8 @@
 
 roblox studio has a built-in mcp server, so claude code, codex, gemini cli, antigravity, cursor, zed and friends can poke at your place, read scripts, run luau. on windows it just works. on linux studio runs through [vinegar](https://vinegarhq.org) (wine), and nothing is wired up. maukavinegarmcp wires it up.
 
+![maukavinegarmcp overview](docs/demo.gif)
+
 > [!WARNING]
 > **mcp is currently broken on the flatpak build of vinegar.** with studio open, starting the bridge (or pressing studio's mcp button while one runs) can hang studio's main thread and freeze vinegar. you'll need to force quit. save your place first if you want to try anyway.
 >
@@ -50,6 +52,8 @@ maukavinegarmcp
 
 pick your client, press **enter**, done. next time your client starts, it starts the bridge by itself.
 
+![connect a client](docs/demo-connect.gif)
+
 ## keys
 
 | where | keys |
@@ -80,6 +84,12 @@ maukavinegarmcp uninstall --dry-run
 
 nothing is ever written inside the wine prefix or vinegar's data folder.
 
+## disconnect
+
+pick a registered client, press **d**, see what gets removed, **enter**. studio keeps running.
+
+![disconnect a client](docs/demo-disconnect.gif)
+
 ## uninstall
 
 **u** in the tui, or `maukavinegarmcp uninstall`. it removes `roblox-studio` from every client it's in, the settings and stats folders, and the uv tool. vinegar, studio, the prefix and your config backups stay.
@@ -88,6 +98,7 @@ nothing is ever written inside the wine prefix or vinegar's data folder.
 
 ```
 uv run python -m unittest discover -s . -p 'test_*.py'     # tests
+bash docs/demo-home.sh && vhs docs/demo.tape                # re-record a demo (sandboxed HOME; demo-disconnect needs `demo-home.sh connected`)
 ```
 
 python + textual, nothing else at runtime. see [AGENTS.md](AGENTS.md) for the full spec and the freeze notes.
